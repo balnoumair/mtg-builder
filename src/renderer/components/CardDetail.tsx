@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Card } from '../../shared/types';
+import type { Card, EditionHolding } from '../../shared/types';
 import { displayCardName, displayOracleText, displayTypeLine } from '../../shared/cardDisplay';
 import ManaSymbols from './ManaSymbols';
 import CountTag from './CountTag';
@@ -35,7 +35,7 @@ export default function CardDetail({
   onClose,
   onAddToDeck,
   collectionQuantity,
-  inDecksQuantity = 0,
+  inDecksQuantity: deckCopies,
   onAddToCollection,
   onUpdateCollectionQuantity,
   onRemoveFromCollection,
@@ -55,7 +55,20 @@ export default function CardDetail({
   const power = card.power;
   const toughness = card.toughness;
   const hasPT = power !== null && toughness !== null;
-  const owned = collectionQuantity ?? 0;
+  const [holdings, setHoldings] = useState<EditionHolding[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    setHoldings([]);
+    window.electronAPI.getEditionHoldings(card.id).then(rows => {
+      if (!cancelled) setHoldings(rows);
+    }).catch(console.error);
+    return () => { cancelled = true; };
+  }, [card.id]);
+
+  const selected = holdings.find(row => row.set_code === card.set_code);
+  const otherEditions = holdings.filter(row => row.set_code !== card.set_code);
+  const owned = collectionQuantity ?? selected?.quantity ?? 0;
+  const inDecksQuantity = deckCopies ?? selected?.in_decks ?? 0;
   const [cardSize, setCardSize] = useCardSize();
   const [expandedSize, setExpandedSize] = useState<'xl' | 'fit' | null>(() => {
     try {
@@ -405,6 +418,7 @@ export default function CardDetail({
             {[
               { l: t('cardDetail.cost'), v: <ManaSymbols cost={card.mana_cost} size={11} /> },
               { l: t('cardDetail.rarity'), v: rarity || '—' },
+              { l: t('cardDetail.edition'), v: <span title={card.set_name}>{card.set_code?.toUpperCase()}</span> },
               {
                 l: t('cardDetail.owned'),
                 v: (
@@ -506,6 +520,22 @@ export default function CardDetail({
               title={t(owned === 1 ? 'cardDetail.removeAllTitleOne' : 'cardDetail.removeAllTitleOther', { count: owned })}>
               {t(owned === 1 ? 'cardDetail.removeAllOne' : 'cardDetail.removeAllOther', { count: owned })}
             </button>
+          )}
+
+          {otherEditions.length > 0 && (
+            <section aria-label={t('cardDetail.otherEditions')} className="other-editions">
+              <h3>{t('cardDetail.otherEditions')}</h3>
+              <ul>
+                {otherEditions.map(row => (
+                  <li key={row.set_code}>
+                    <span title={row.set_name}>{row.set_code.toUpperCase()}</span>
+                    <span title={row.set_name}>{row.set_name}</span>
+                    {row.quantity > 0 && <CountTag kind="free" count={row.quantity} />}
+                    {row.in_decks > 0 && <CountTag kind="inDecks" count={row.in_decks} />}
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
           <div style={{ flex: 1 }} />

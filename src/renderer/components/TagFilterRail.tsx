@@ -86,34 +86,16 @@ export default function TagFilterRail({
   const visible = candidates.filter((tag) => tag.name.toLowerCase().includes(needle));
 
   return (
-    <div ref={rootRef} style={{ position: 'relative', padding: '6px 0 8px' }}>
+    <div ref={rootRef} style={{ position: 'relative' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <button
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 7,
-            padding: '5px 9px',
-            background: open ? 'var(--bg-row-sel)' : 'var(--bg-chip)',
-            border: '1px solid var(--border-strong)',
-            borderRadius: 'var(--radius-sm)',
-            color: 'var(--text)',
-            fontSize: 11,
-            cursor: 'pointer',
-          }}
+          className="filter-trigger"
+          data-active={selected.size > 0}
         >
-          <span
-            style={{
-              fontWeight: 600,
-              textTransform: 'uppercase',
-              letterSpacing: '0.06em',
-            }}
-          >
-            {t('tags.label')}
-          </span>
+          <span>{t('tags.label')}</span>
           <span style={{ color: 'var(--text-mute)' }}>
             {selected.size > 0
               ? t(selected.size === 1 ? 'tags.selectedCountOne' : 'tags.selectedCountOther', { count: selected.size })

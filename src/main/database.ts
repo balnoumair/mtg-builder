@@ -30,8 +30,7 @@ export function getDb(): BetterSqlite3.Database {
   initSchema(db);
   runMigrations(db);
 
-  // Databases synced before within-set variants were collapsed still hold
-  // every art; dedupe them on startup (no-op once collapsed).
+  // Normalize older language-specific inventory and collapse variant art.
   if (dedupeCardPrints(db) > 0) {
     db.exec('VACUUM');
   }
@@ -200,6 +199,8 @@ export function runMigrations(db: BetterSqlite3.Database): void {
   // Only a handful of distinct values; without ANALYZE stats the planner
   // treated it as selective and turned card joins quadratic.
   db.exec('DROP INDEX IF EXISTS idx_cards_lang');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_cards_edition ON cards(oracle_id, set_code, lang, id)');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_deck_cards_card ON deck_cards(card_id)');
   // Prices are intentionally not tracked; drop them from databases created
   // before their removal.
   if (cardCols.some(c => c.name === 'price_usd')) {
@@ -230,7 +231,7 @@ export function createIndexes(db: BetterSqlite3.Database): void {
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_cards_name ON cards(name);
     CREATE INDEX IF NOT EXISTS idx_cards_printed_name ON cards(printed_name);
-    CREATE INDEX IF NOT EXISTS idx_cards_oracle_id ON cards(oracle_id);
+    CREATE INDEX IF NOT EXISTS idx_cards_edition ON cards(oracle_id, set_code, lang, id);
     CREATE INDEX IF NOT EXISTS idx_cards_set_code ON cards(set_code);
     CREATE INDEX IF NOT EXISTS idx_cards_cmc ON cards(cmc);
     CREATE INDEX IF NOT EXISTS idx_cards_rarity ON cards(rarity);

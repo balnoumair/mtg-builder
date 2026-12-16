@@ -79,51 +79,15 @@ export default function DeckStats({ cards, board, targetTotal = 60, targetLands 
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-          gap: 1,
-          background: 'var(--border)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius-sm)',
-          overflow: 'hidden',
-        }}
-      >
+    <div className="deck-stats">
+      <dl>
         {tiles.map((s) => (
-          <div key={s.l} style={{ background: 'var(--bg-panel)', padding: '6px 9px' }}>
-            <div
-              style={{
-                fontSize: 9,
-                fontFamily: 'var(--font-mono)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em',
-                color: 'var(--text-mute)',
-              }}
-            >
-              {s.l}
-            </div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 3, marginTop: 2 }}>
-              <span
-                style={{
-                  fontSize: 15,
-                  fontWeight: 600,
-                  color: 'var(--text)',
-                  fontVariantNumeric: 'tabular-nums',
-                }}
-              >
-                {s.v}
-              </span>
-              {s.t != null && (
-                <span style={{ fontSize: 10, color: 'var(--text-faint)', fontFamily: 'var(--font-mono)' }}>
-                  /{s.t}
-                </span>
-              )}
-            </div>
+          <div key={s.l}>
+            <dt>{s.l}</dt>
+            <dd>{s.v}{s.t != null && <small> / {s.t}</small>}</dd>
           </div>
         ))}
-      </div>
+      </dl>
       <ManaCurve curve={curve} />
     </div>
   );
@@ -142,25 +106,14 @@ function ManaCurve({ curve }: { curve: Record<string, CurveBucket> }) {
 
   return (
     <div>
-      <div
-        style={{
-          fontSize: 9,
-          fontFamily: 'var(--font-mono)',
-          textTransform: 'uppercase',
-          letterSpacing: '0.06em',
-          color: 'var(--text-mute)',
-          marginBottom: 6,
-        }}
-      >
-        {t('deckStats.curve')}
-      </div>
+      <div className="curve-label">{t('deckStats.curve')}</div>
       <div
         style={{
           display: 'flex',
           alignItems: 'flex-end',
           gap: 4,
           height: chartHeight + 18,
-          maxWidth: 260,
+          maxWidth: 340,
         }}
       >
         {CURVE_KEYS.map((k) => {
@@ -244,7 +197,7 @@ function CurveBar({
       {total > 0 && (
         <span
           style={{
-            fontSize: 9,
+            fontSize: 10,
             fontFamily: 'var(--font-mono)',
             fontWeight: 600,
             fontVariantNumeric: 'tabular-nums',
@@ -268,7 +221,7 @@ function CurveBar({
       />
       <div
         style={{
-          fontSize: 9,
+          fontSize: 10,
           fontFamily: 'var(--font-mono)',
           color: hover ? 'var(--text-dim)' : 'var(--text-mute)',
         }}

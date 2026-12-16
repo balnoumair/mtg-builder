@@ -60,14 +60,15 @@
   },
   "cardBrowser": {
     "title": "Catálogo",
-    "searchPlaceholder": "Buscar cartas… (nombre, texto o tipo)",
+    "countOne": "{count} carta",
+    "countOther": "{count} cartas",
+    "searchPlaceholder": "Buscar cartas…",
     "searchTitle": "Las palabras buscan nombre, texto de reglas y tipo. Prefijos: t: tipo, o: texto, n: nombre. Frases: t:\"soldado humano\""
   },
   "myCards": {
     "title": "Mis cartas",
     "unique": "únicas",
-    "searchPlaceholder": "Filtrar colección… (nombre, texto o tipo)",
-    "searchTitle": "Las palabras buscan nombre, texto de reglas y tipo. Prefijos: t: tipo, o: texto, n: nombre. Frases: t:\"soldado humano\"",
+    "searchPlaceholder": "Filtrar colección…",
     "emptyTitle": "Aún no hay cartas en tu colección",
     "emptyHint": "Explora el catálogo y añade las cartas que tienes.",
     "browseCatalog": "Explorar catálogo",
@@ -91,11 +92,11 @@
     }
   },
   "deckEditor": {
-    "searchPlaceholder": "Buscar cartas para añadir… (nombre, texto o tipo)",
+    "searchPlaceholder": "Buscar cartas para añadir…",
     "cardFinder": "Buscador de cartas",
-    "deckPanel": "Mazo",
-    "hideCardFinder": "Ocultar buscador de cartas",
-    "hideDeckPanel": "Ocultar panel del mazo",
+    "layout": "Diseño del editor",
+    "splitView": "Vista dividida",
+    "deckOnly": "Solo mazo",
     "tabMain": "Principal",
     "tabSideboard": "Banquillo",
     "tabNotes": "Notas",
@@ -157,6 +158,8 @@
     "of": "{current} de {total} cartas"
   },
   "cardDetail": {
+    "edition": "Edición",
+    "otherEditions": "Otras ediciones",
     "card": "Carta",
     "previewSize": "Tamaño de la vista previa",
     "art": "arte",
@@ -212,6 +215,7 @@
     }
   },
   "filters": {
+    "type": "Tipo",
     "color": "Color",
     "manaValue": "Valor de maná",
     "manaValueTitle": "Valor de maná {value}",
@@ -364,9 +368,6 @@
     }
   },
   "splitPane": {
-    "search": "Buscar",
-    "deck": "Mazo",
-    "show": "Mostrar {label}",
     "dividerTitle": "Arrastra para cambiar el tamaño · Doble clic para restablecer"
   },
   "deckList": {
@@ -459,7 +460,7 @@
     "emptyHint": "Aquí aparecen las cartas que aún necesitas para los mazos de la lista de deseos y las adiciones sin confirmar, cuando no están en Mis cartas.",
     "columnBuy": "Comprar",
     "columnCard": "Carta",
-    "columnOwned": "Tienes",
+    "columnOwned": "Libres en todas las ediciones",
     "sourcePending": "Adición sin confirmar en {deck}",
     "sourceWishlist": "La pide el mazo de deseos {deck}",
     "ownedOfNeeded": "{owned} de {needed}"

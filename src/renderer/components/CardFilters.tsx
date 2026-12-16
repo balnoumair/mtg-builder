@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import type { CardFilters as Filters, CardSet } from '../../shared/types';
 import { buildSetDropdownEntries, type SetDropdownEntry } from '../../shared/setOrdering';
+import Icon from './Icon';
 import { Mana } from './ManaSymbols';
 import { manaNameKey, typeCategoryKey } from '../lib/mana';
 import { useSets } from '../hooks/useSets';
@@ -15,27 +16,9 @@ const MANA_VALUE_VALUES: (number | '7+')[] = [0, 1, 2, 3, 4, 5, 6, '7+'];
 const TYPES = ['All', 'Creature', 'Instant', 'Sorcery', 'Enchantment', 'Artifact', 'Planeswalker', 'Land'];
 
 interface Props {
+  children?: React.ReactNode;
   filters: Filters;
   onUpdate: (updates: Partial<Filters>) => void;
-}
-
-function FilterGroup({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-      <span
-        style={{
-          fontFamily: 'var(--font-mono)',
-          fontSize: 9,
-          textTransform: 'uppercase',
-          letterSpacing: '0.1em',
-          color: 'var(--text-mute)',
-        }}
-      >
-        {label}
-      </span>
-      {children}
-    </div>
-  );
 }
 
 function SetIcon({ uri, code, size = 16 }: { uri?: string | null; code: string; size?: number }) {
@@ -199,10 +182,11 @@ function BlockToggle({ allSelected, blockName, onClick }: { allSelected: boolean
 const SET_MENU_W = 280;
 const SET_MENU_MARGIN = 8;
 
-export default function CardFilters({ filters, onUpdate }: Props) {
+export default function CardFilters({ filters, onUpdate, children }: Props) {
   const { t } = useI18n();
   const sets = useSets();
-  const [setMenuOpen, setSetMenuOpen] = useState(false);
+  const [expanded, setExpanded] = useState<'color' | 'mana' | 'type' | 'edition' | null>(null);
+  const setMenuOpen = expanded === 'edition';
   const [setSearch, setSetSearch] = useState('');
   const [setMenuPos, setSetMenuPos] = useState({ top: 0, left: 0, maxListHeight: 280 });
   const setMenuRef = useRef<HTMLDivElement>(null);
@@ -213,7 +197,7 @@ export default function CardFilters({ filters, onUpdate }: Props) {
   // instead of being squeezed by a narrow search panel.
   const toggleSetMenu = () => {
     if (setMenuOpen) {
-      setSetMenuOpen(false);
+      setExpanded(null);
       return;
     }
     const rect = setMenuBtnRef.current?.getBoundingClientRect();
@@ -226,20 +210,28 @@ export default function CardFilters({ filters, onUpdate }: Props) {
       const maxListHeight = Math.min(280, window.innerHeight - top - 48);
       setSetMenuPos({ top, left, maxListHeight });
     }
-    setSetMenuOpen(true);
+    setExpanded('edition');
   };
 
   useEffect(() => {
     if (!setMenuOpen) return;
     const handler = (e: MouseEvent) => {
       if (setMenuRef.current && !setMenuRef.current.contains(e.target as Node)) {
-        setSetMenuOpen(false);
+        setExpanded(null);
       }
     };
-    const close = () => setSetMenuOpen(false);
+    const close = () => setExpanded(null);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        close();
+        setMenuBtnRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
     document.addEventListener('mousedown', handler);
     window.addEventListener('resize', close);
     return () => {
+      document.removeEventListener('keydown', onKey);
       document.removeEventListener('mousedown', handler);
       window.removeEventListener('resize', close);
     };
@@ -394,110 +386,133 @@ export default function CardFilters({ filters, onUpdate }: Props) {
     });
   };
 
+  const colorButton = (symbol: string, active: boolean, toggle: () => void, tint?: string) => {
+    const name = t(manaNameKey(symbol));
+    const size = 28;
+    return (
+      <button
+        key={symbol}
+        type="button"
+        onClick={toggle}
+        title={name}
+        aria-label={name}
+        aria-pressed={active}
+        style={{
+          width: size,
+          height: size,
+          borderRadius: 'var(--radius-sm)',
+          background: active ? (tint ? `${tint}24` : 'var(--accent-soft)') : 'transparent',
+          border: `1px solid ${active ? (tint ?? 'var(--accent-line)') : 'var(--border)'}`,
+          cursor: 'pointer',
+          display: 'grid',
+          placeItems: 'center',
+          padding: 0,
+        }}
+      >
+        <Mana symbol={symbol} size={17} />
+      </button>
+    );
+  };
+
+  const colors = (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+      {COLOR_KEYS.map((c) => colorButton(c, activeColors.includes(c), () => toggleColor(c)))}
+      <span aria-hidden style={{ height: 18, borderLeft: '1px solid var(--border)', margin: '0 2px' }} />
+      {COLOR_CATEGORY_FILTERS.map(({ value, symbol, color }) =>
+        colorButton(symbol, activeColorCategories.includes(value), () => toggleColorCategory(value), color),
+      )}
+    </div>
+  );
+
+  const mana = (
+    <div style={{ display: 'flex', gap: 2 }}>
+      {MANA_VALUE_VALUES.map((value) => {
+        const active = activeManaValues.includes(value);
+        const label = value === '7+' ? '7+' : String(value);
+        const title = value === '7+'
+          ? t('filters.manaValueOrMoreTitle', { value: 7 })
+          : t('filters.manaValueTitle', { value });
+        return (
+          <button
+            key={label}
+            type="button"
+            onClick={() => toggleManaValue(value)}
+            title={title}
+            aria-pressed={active}
+            style={{
+              minWidth: 28,
+              height: 28,
+              padding: '0 5px',
+              borderRadius: 'var(--radius-sm)',
+              background: active ? 'var(--accent-soft)' : 'transparent',
+              border: `1px solid ${active ? 'var(--accent-line)' : 'var(--border)'}`,
+              color: active ? 'var(--text)' : 'var(--text-dim)',
+              cursor: 'pointer',
+              fontFamily: 'var(--font-mono)',
+              fontSize: 11,
+              fontVariantNumeric: 'tabular-nums',
+              display: 'grid',
+              placeItems: 'center',
+            }}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const types = (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+      {TYPES.map((type) => {
+        const active = activeType === type;
+        return (
+          <button
+            key={type}
+            type="button"
+            onClick={() => setType(type)}
+            aria-pressed={active}
+            style={{
+              padding: '3px 8px',
+              background: active ? 'var(--accent-soft)' : 'transparent',
+              color: active ? 'var(--text)' : 'var(--text-mute)',
+              border: `1px solid ${active ? 'var(--border-strong)' : 'transparent'}`,
+              borderRadius: 'var(--radius-sm)',
+              fontSize: 11,
+              fontFamily: 'var(--font-ui)',
+              cursor: 'pointer',
+            }}
+          >
+            {type === 'All' ? t('filters.all') : t(typeCategoryKey(type))}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const groups = [
+    { key: 'color', label: t('filters.color'), count: activeColors.length + activeColorCategories.length, options: colors },
+    { key: 'mana', label: t('filters.manaValue'), count: activeManaValues.length, options: mana },
+    { key: 'type', label: t('filters.type'), count: activeType === 'All' ? 0 : 1, options: types },
+  ] as const;
+  const panel = groups.find((group) => group.key === expanded);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {/* Row 1: Color · Mana value · Edition */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <FilterGroup label={t('filters.color')}>
-          <div style={{ display: 'flex', gap: 3 }}>
-            {COLOR_KEYS.map((c) => {
-              const active = activeColors.includes(c);
-              const name = t(manaNameKey(c));
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => toggleColor(c)}
-                  title={name}
-                  aria-label={name}
-                  aria-pressed={active}
-                  style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: 'var(--radius-sm)',
-                    background: active ? 'var(--accent-soft)' : 'transparent',
-                    border: `1px solid ${active ? 'var(--accent-line)' : 'var(--border)'}`,
-                    cursor: 'pointer',
-                    display: 'grid',
-                    placeItems: 'center',
-                    padding: 0,
-                  }}
-                >
-                  <Mana symbol={c} size={12} showLabel={false} />
-                </button>
-              );
-            })}
-            <span
-              aria-hidden
-              style={{ height: 18, borderLeft: '1px solid var(--border)', margin: '0 2px' }}
-            />
-            {COLOR_CATEGORY_FILTERS.map((category) => {
-              const active = activeColorCategories.includes(category.value);
-              const name = t(manaNameKey(category.symbol));
-              return (
-                <button
-                  key={category.value}
-                  type="button"
-                  onClick={() => toggleColorCategory(category.value)}
-                  title={name}
-                  aria-label={name}
-                  aria-pressed={active}
-                  style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: 'var(--radius-sm)',
-                    background: active ? `${category.color}24` : 'transparent',
-                    border: `1px solid ${active ? category.color : 'var(--border)'}`,
-                    cursor: 'pointer',
-                    display: 'grid',
-                    placeItems: 'center',
-                    padding: 0,
-                  }}
-                >
-                  <Mana symbol={category.symbol} size={12} showLabel={false} />
-                </button>
-              );
-            })}
-          </div>
-        </FilterGroup>
-
-        <FilterGroup label={t('filters.manaValue')}>
-          <div style={{ display: 'flex', gap: 2 }}>
-            {MANA_VALUE_VALUES.map((value) => {
-              const active = activeManaValues.includes(value);
-              const label = value === '7+' ? '7+' : String(value);
-              const title = value === '7+'
-                ? t('filters.manaValueOrMoreTitle', { value: 7 })
-                : t('filters.manaValueTitle', { value });
-              return (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => toggleManaValue(value)}
-                  title={title}
-                  aria-pressed={active}
-                  style={{
-                    minWidth: 22,
-                    height: 22,
-                    padding: '0 5px',
-                    borderRadius: 'var(--radius-sm)',
-                    background: active ? 'var(--accent-soft)' : 'transparent',
-                    border: `1px solid ${active ? 'var(--accent-line)' : 'var(--border)'}`,
-                    color: active ? 'var(--text)' : 'var(--text-dim)',
-                    cursor: 'pointer',
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: 11,
-                    fontVariantNumeric: 'tabular-nums',
-                    display: 'grid',
-                    placeItems: 'center',
-                  }}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-        </FilterGroup>
+      <div className="filter-toolbar">
+        {groups.map(({ key, label, count }) => (
+          <button
+            key={key}
+            type="button"
+            className="filter-trigger"
+            aria-expanded={expanded === key}
+            data-active={count > 0}
+            onClick={() => setExpanded(expanded === key ? null : key)}
+          >
+            <Icon icon={key} size={14} />
+            {label}{count > 0 && ` (${count})`}
+          </button>
+        ))}
 
         {/* Edition dropdown */}
         <div ref={setMenuRef} style={{ position: 'relative' }}>
@@ -505,46 +520,12 @@ export default function CardFilters({ filters, onUpdate }: Props) {
             ref={setMenuBtnRef}
             type="button"
             onClick={toggleSetMenu}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '4px 9px',
-              background: activeSets.length ? 'var(--accent-soft)' : 'var(--bg-chip)',
-              border: `1px solid ${activeSets.length ? 'var(--accent-line)' : 'var(--border-strong)'}`,
-              color: activeSets.length ? 'var(--text)' : 'var(--text-dim)',
-              borderRadius: 'var(--radius-sm)',
-              fontSize: 11,
-              fontFamily: 'var(--font-ui)',
-              cursor: 'pointer',
-            }}
+            aria-expanded={setMenuOpen}
+            className="filter-trigger"
+            data-active={activeSets.length > 0}
           >
-            <svg width="10" height="10" viewBox="0 0 12 12" fill="none" style={{ opacity: 0.7 }}>
-              <rect x="1" y="1" width="4" height="4" rx="0.8" fill="currentColor" />
-              <rect x="7" y="1" width="4" height="4" rx="0.8" fill="currentColor" />
-              <rect x="1" y="7" width="4" height="4" rx="0.8" fill="currentColor" />
-              <rect x="7" y="7" width="4" height="4" rx="0.8" fill="currentColor" />
-            </svg>
+            <Icon icon="stack" size={14} />
             {t('filters.edition')}{activeSets.length ? ` · ${activeSets.length}` : ''}
-            <svg
-              width="8"
-              height="8"
-              viewBox="0 0 8 8"
-              fill="none"
-              style={{
-                opacity: 0.5,
-                transform: setMenuOpen ? 'rotate(180deg)' : 'none',
-                transition: 'transform 120ms',
-              }}
-            >
-              <path
-                d="M1 2.5L4 5.5L7 2.5"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
           </button>
           {setMenuOpen && (
             <div
@@ -667,9 +648,11 @@ export default function CardFilters({ filters, onUpdate }: Props) {
         {hasFilters && (
           <button
             type="button"
-            onClick={clearAll}
+            onClick={() => {
+              setExpanded(null);
+              clearAll();
+            }}
             style={{
-              marginLeft: 'auto',
               display: 'inline-flex',
               alignItems: 'center',
               gap: 5,
@@ -692,33 +675,13 @@ export default function CardFilters({ filters, onUpdate }: Props) {
             {t('filters.clear')}
           </button>
         )}
+        {children}
       </div>
-
-      {/* Row 2: Types */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-        {TYPES.map((type) => {
-          const active = activeType === type;
-          return (
-            <button
-              key={type}
-              type="button"
-              onClick={() => setType(type)}
-              style={{
-                padding: '3px 8px',
-                background: active ? 'var(--bg-row-sel)' : 'transparent',
-                color: active ? 'var(--text)' : 'var(--text-mute)',
-                border: `1px solid ${active ? 'var(--border-strong)' : 'transparent'}`,
-                borderRadius: 'var(--radius-sm)',
-                fontSize: 11,
-                fontFamily: 'var(--font-ui)',
-                cursor: 'pointer',
-              }}
-            >
-              {type === 'All' ? t('filters.all') : t(typeCategoryKey(type))}
-            </button>
-          );
-        })}
-      </div>
+      {panel && (
+        <div className="filter-options" role="group" aria-label={panel.label}>
+          {panel.options}
+        </div>
+      )}
     </div>
   );
 }

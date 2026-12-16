@@ -10,7 +10,8 @@ export function useCollection(collectionVersion = 0) {
   const [result, setResult] = useState<{ cards: CollectionCard[]; total: number }>({ cards: [], total: 0 });
   const [stats, setStats] = useState<CollectionStats>({ uniqueCards: 0, totalCopies: 0, inDeckCopies: 0 });
   const [loading, setLoading] = useState(false);
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const lastVersion = useRef(collectionVersion);
+  const request = useRef(0);
 
   const fetchStats = useCallback(async () => {
     try {
@@ -22,21 +23,27 @@ export function useCollection(collectionVersion = 0) {
   }, []);
 
   const search = useCallback(async (f: CardFilters) => {
+    const current = ++request.current;
     setLoading(true);
     try {
       const res = await window.electronAPI.getCollection(f);
-      setResult(res);
+      if (current === request.current) setResult(res);
     } catch (err) {
       console.error('Collection search failed:', err);
     } finally {
-      setLoading(false);
+      if (current === request.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => search(filters), 300);
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+    // Apply edits immediately so the next stepper click sees the new count.
+    if (lastVersion.current !== collectionVersion) {
+      lastVersion.current = collectionVersion;
+      void search(filters);
+      return;
+    }
+    const timer = setTimeout(() => search(filters), 300);
+    return () => clearTimeout(timer);
   }, [filters, search, collectionVersion]);
 
   useEffect(() => {

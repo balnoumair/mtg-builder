@@ -122,32 +122,16 @@ export default function SheetSyncSection({ onPulled }: Props) {
   const hasSheet = !!settings.spreadsheetId;
 
   return (
-    <div
-      style={{
-        marginTop: 20,
-        paddingTop: 16,
-        borderTop: '1px solid var(--border)',
-        textAlign: 'left',
-      }}
-    >
+    <div className="settings-section">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 4 }}>
-        <h2
-          style={{
-            margin: 0,
-            fontFamily: 'var(--font-display)',
-            fontSize: 14,
-            fontWeight: 600,
-          }}
-        >
-          {t('sheetSync.title')}
-        </h2>
+        <h2>{t('sheetSync.title')}</h2>
         <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-mute)' }}>
           {settings.lastPulledAt
             ? t('sheetSync.lastPulled', { date: new Date(settings.lastPulledAt).toLocaleString() })
             : t('sheetSync.neverPulled')}
         </span>
       </div>
-      <p style={{ ...hint, marginTop: 0, marginBottom: 12 }}>
+      <p className="settings-hint">
         {t('sheetSync.intro')}
       </p>
 
@@ -159,19 +143,10 @@ export default function SheetSyncSection({ onPulled }: Props) {
             onBlur={() => void commitSpreadsheet()}
             placeholder={t('sheetSync.spreadsheetPlaceholder')}
             spellCheck={false}
-            style={{
-              width: '100%',
-              padding: '5px 9px',
-              background: 'var(--bg-input)',
-              border: `1px solid ${hasSheet ? 'var(--border-input)' : 'rgba(201,123,114,0.5)'}`,
-              borderRadius: 'var(--radius-sm)',
-              color: 'var(--text)',
-              fontFamily: 'var(--font-mono)',
-              fontSize: 11,
-              outline: 'none',
-            }}
+            className="settings-id"
+            aria-invalid={!hasSheet}
           />
-          <p style={hint}>
+          <p className="settings-hint">
             {hasSheet
               ? t('sheetSync.spreadsheetHint')
               : t('sheetSync.spreadsheetRequired')}
@@ -194,20 +169,10 @@ export default function SheetSyncSection({ onPulled }: Props) {
               onChange={(e) => setPlayerDraft(e.target.value)}
               onBlur={() => void commitPlayerName()}
               placeholder="Bryan"
-              style={{
-                flex: 1,
-                minWidth: 0,
-                padding: '5px 9px',
-                background: 'var(--bg-input)',
-                border: '1px solid var(--border-input)',
-                borderRadius: 'var(--radius-sm)',
-                color: 'var(--text)',
-                fontSize: 12,
-                outline: 'none',
-              }}
+              style={{ flex: 1, minWidth: 0 }}
             />
           </label>
-          <p style={hint}>
+          <p className="settings-hint">
             {t('sheetSync.playerHint')}
           </p>
         </Card>
@@ -216,11 +181,11 @@ export default function SheetSyncSection({ onPulled }: Props) {
           <button
             onClick={() => void handlePull()}
             disabled={busy !== null || !hasSheet || !hasKey}
-            style={{ ...actionBtn, opacity: busy !== null || !hasSheet || !hasKey ? 0.5 : 1 }}
+            className="action primary"
           >
             {busy === 'pull' ? t('sheetSync.pulling') : t('sheetSync.pullNow')}
           </button>
-          <p style={hint}>
+          <p className="settings-hint">
             {!hasSheet
               ? t('sheetSync.pullNeedsSheet')
                 : !hasKey
@@ -243,7 +208,7 @@ export default function SheetSyncSection({ onPulled }: Props) {
             <button
               onClick={() => void handlePlanPush()}
               disabled={busy !== null || !hasSheet || !hasKey}
-              style={{ ...actionBtn, opacity: busy !== null || !hasSheet || !hasKey ? 0.5 : 1 }}
+              className="action primary"
             >
               {busy === 'plan'
                 ? t('sheetSync.preparing')
@@ -251,11 +216,11 @@ export default function SheetSyncSection({ onPulled }: Props) {
                   ? t('sheetSync.rebuildPlan')
                   : t('sheetSync.preparePush')}
             </button>
-            <button onClick={() => void handlePickKey()} style={ghostBtn}>
+            <button onClick={() => void handlePickKey()} className="action">
               {hasKey ? t('sheetSync.changeKey') : t('sheetSync.setKey')}
             </button>
           </div>
-          <p style={{ ...hint, fontFamily: 'var(--font-mono)', fontSize: 9 }}>
+          <p className="settings-hint settings-path">
             {hasKey
               ? t('sheetSync.keyConfigured')
               : t('sheetSync.keyNeeded')}
@@ -277,7 +242,7 @@ export default function SheetSyncSection({ onPulled }: Props) {
         <Card
           title={t('sheetSync.mappingsCard')}
           action={
-            <button onClick={() => setShowMappings((v) => !v)} style={ghostBtn}>
+            <button onClick={() => setShowMappings((v) => !v)} className="action">
               {showMappings ? t('sheetSync.hide') : t('sheetSync.show')}
             </button>
           }
@@ -287,7 +252,7 @@ export default function SheetSyncSection({ onPulled }: Props) {
               <SheetMappings key={mappingsVersion} />
             </div>
           ) : (
-            <p style={{ ...hint, marginTop: 0 }}>
+            <p className="settings-hint">
               {t('sheetSync.mappingsHint')}
             </p>
           )}
@@ -327,14 +292,7 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section
-      style={{
-        background: 'var(--bg-panel)',
-        border: '1px solid var(--border)',
-        borderRadius: 'var(--radius)',
-        padding: 12,
-      }}
-    >
+    <section className="settings-card">
       <div
         style={{
           display: 'flex',
@@ -344,50 +302,10 @@ function Card({
           marginBottom: 8,
         }}
       >
-        <h3
-          style={{
-            margin: 0,
-            fontSize: 10,
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
-            color: 'var(--text-mute)',
-            fontWeight: 600,
-          }}
-        >
-          {title}
-        </h3>
+        <h3>{title}</h3>
         {action}
       </div>
       {children}
     </section>
   );
 }
-
-const hint: React.CSSProperties = {
-  fontSize: 10,
-  color: 'var(--text-faint)',
-  marginTop: 8,
-  marginBottom: 0,
-};
-
-const actionBtn: React.CSSProperties = {
-  padding: '6px 12px',
-  background: 'var(--accent-soft)',
-  color: 'var(--accent)',
-  border: '1px solid var(--accent-line)',
-  borderRadius: 'var(--radius-sm)',
-  fontSize: 12,
-  cursor: 'pointer',
-  fontFamily: 'var(--font-ui)',
-};
-
-const ghostBtn: React.CSSProperties = {
-  padding: '5px 11px',
-  background: 'transparent',
-  border: '1px solid var(--border-strong)',
-  borderRadius: 'var(--radius-sm)',
-  color: 'var(--text-dim)',
-  fontSize: 11,
-  cursor: 'pointer',
-  fontFamily: 'var(--font-ui)',
-};

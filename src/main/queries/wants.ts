@@ -1,23 +1,24 @@
 import type Database from 'better-sqlite3';
 import type { WantItem } from '../../shared/types';
-import { rowToCard } from './collection';
+import { DISPLAY_ID, rowToCard } from './editions';
 
 /**
  * Cards still needed to complete wishlist decks and unconfirmed additions to
  * owned decks, minus copies already in the collection. Needs and owned copies
  * are matched by card name, so owning any printing counts.
  */
-export function getWants(db: Database.Database): WantItem[] {
+export function getWants(db: Database.Database, lang = 'en'): WantItem[] {
   const rows = db.prepare(`
     SELECT dc.quantity AS want_quantity,
            COALESCE(dc.owned_quantity, 0) AS confirmed_quantity,
            d.id AS deck_id, d.name AS deck_name, d.owned AS deck_owned,
-           c.*
+           dc.card_id AS inventory_id, display.*
     FROM deck_cards dc
     JOIN decks d ON d.id = dc.deck_id
     JOIN cards c ON c.id = dc.card_id
+    JOIN cards display ON display.id = ${DISPLAY_ID}
     ORDER BY c.name ASC, d.id ASC
-  `).all() as Record<string, unknown>[];
+  `).all({ lang }) as Record<string, unknown>[];
 
   const collectionRows = db.prepare(`
     SELECT c.name AS name, SUM(col.quantity) AS quantity
@@ -40,7 +41,7 @@ export function getWants(db: Database.Database): WantItem[] {
     let item = items.get(name);
     if (!item) {
       const cardRow = { ...row };
-      for (const key of ['want_quantity', 'confirmed_quantity', 'deck_id', 'deck_name', 'deck_owned']) {
+      for (const key of ['inventory_id', 'want_quantity', 'confirmed_quantity', 'deck_id', 'deck_name', 'deck_owned']) {
         delete cardRow[key];
       }
       item = {
@@ -48,7 +49,7 @@ export function getWants(db: Database.Database): WantItem[] {
         needed: 0,
         owned: ownedByName.get(name) ?? 0,
         to_buy: 0,
-        card: rowToCard(cardRow),
+        card: rowToCard(cardRow, row.inventory_id as string),
         sources: [],
       };
       items.set(name, item);

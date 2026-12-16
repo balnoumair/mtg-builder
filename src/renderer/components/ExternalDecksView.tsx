@@ -1,3 +1,4 @@
+import PageHeader from './PageHeader';
 import { useEffect, useMemo, useState } from 'react';
 import type { ExternalDeck } from '../../shared/types';
 import DeckRowColorIdentity from './DeckRowColorIdentity';
@@ -169,36 +170,12 @@ export default function ExternalDecksView({ active, syncVersion }: Props) {
   const filtered = visible.length !== decks.length;
 
   return (
-    <div
-      style={{
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        background: 'var(--bg-main)',
-        overflow: 'hidden',
-        fontFamily: 'var(--font-ui)',
-        color: 'var(--text)',
-        height: '100%',
-      }}
-    >
-      <div style={{ padding: 'var(--pad)', borderBottom: '1px solid var(--border)' }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-          <h1
-            style={{
-              margin: 0,
-              fontFamily: 'var(--font-display)',
-              fontSize: 18,
-              fontWeight: 600,
-              letterSpacing: '-0.01em',
-            }}
-          >
-            {t('othersDecks.title')}
-          </h1>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-mute)' }}>
-            {filtered ? `${visible.length}/${decks.length}` : decks.length}
-          </span>
-          <div style={{ flex: 1 }} />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+    <div className="page">
+      <PageHeader
+        title={t('othersDecks.title')}
+        summary={<span>{filtered ? `${visible.length}/${decks.length}` : decks.length}</span>}
+        actions={
+          <div className="page-actions">
             <ViewToggle
               value={viewMode}
               onChange={setViewMode}
@@ -222,23 +199,16 @@ export default function ExternalDecksView({ active, syncVersion }: Props) {
               emptyHint={t('othersDecks.setsFilterEmpty')}
             />
           </div>
-        </div>
-
-        <p
-          style={{
-            margin: '8px 0 0',
-            fontFamily: 'var(--font-mono)',
-            fontSize: 10,
-            color: 'var(--text-faint)',
-          }}
-        >
+        }
+      >
+        <p className="page-summary">
           {lastSynced
             ? t('othersDecks.sourcePulled', { date: new Date(lastSynced).toLocaleString() })
             : t('othersDecks.source')}
         </p>
-      </div>
+      </PageHeader>
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: 'var(--pad)' }}>
+      <div className="page-content">
         {loading ? (
           <div style={{ color: 'var(--text-mute)', fontSize: 12 }}>{t('app.loading')}</div>
         ) : decks.length === 0 ? (

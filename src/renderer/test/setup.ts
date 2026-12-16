@@ -49,6 +49,7 @@ const createElectronApiMock = (): ElectronAPI =>
     discardDeckChanges: vi.fn(),
     getCollection: vi.fn(),
     getCollectionQuantities: vi.fn(),
+    getEditionHoldings: vi.fn().mockResolvedValue([]),
     getInDeckQuantities: vi.fn(),
     addToCollection: vi.fn(),
     updateCollectionQuantity: vi.fn(),

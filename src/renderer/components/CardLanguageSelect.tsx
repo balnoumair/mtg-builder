@@ -25,10 +25,6 @@ interface Props {
 export default function CardLanguageSelect({ value, available, onChange }: Props) {
   const { t } = useI18n();
   const options = CARD_LANGUAGES.filter((l) => available.includes(l.code));
-  if (options.length <= 1 && options[0]?.code === 'en') {
-    // Still show the control so users know the concept exists once more langs
-    // are synced; keep it usable with a single option.
-  }
 
   return (
     <label
@@ -42,8 +38,8 @@ export default function CardLanguageSelect({ value, available, onChange }: Props
         flexShrink: 0,
       }}
     >
-      <span>{t('cardLanguage.label')}</span>
       <select
+        aria-label={t('cardLanguage.label')}
         value={value}
         onChange={(e) => onChange(e.target.value as CardLanguageCode)}
         style={{

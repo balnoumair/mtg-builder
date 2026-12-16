@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3';
 import { randomUUID } from 'node:crypto';
 import type { Deck, DeckCard } from '../../shared/types';
+import { DISPLAY_ID, inventoryId, rowToCard } from './editions';
 import { addToCollection } from './collection';
 import {
   classifyDeckSetGroup,
@@ -162,7 +163,10 @@ export function updateDeck(db: Database.Database, id: number, updates: Partial<D
   if (updates.name !== undefined) { fields.push('name = @name'); params.name = updates.name; }
   if (updates.format !== undefined) { fields.push('format = @format'); params.format = updates.format; }
   if (updates.description !== undefined) { fields.push('description = @description'); params.description = updates.description; }
-  if (updates.cover_card_id !== undefined) { fields.push('cover_card_id = @cover_card_id'); params.cover_card_id = updates.cover_card_id; }
+  if (updates.cover_card_id !== undefined) {
+    fields.push('cover_card_id = @cover_card_id');
+    params.cover_card_id = updates.cover_card_id ? inventoryId(db, updates.cover_card_id) : null;
+  }
   if (updates.owned !== undefined) { fields.push('owned = @owned'); params.owned = updates.owned ? 1 : 0; }
 
   fields.push("updated_at = datetime('now')");
@@ -185,60 +189,29 @@ export function deleteDeck(db: Database.Database, id: number): void {
   db.prepare('DELETE FROM decks WHERE id = ?').run(id);
 }
 
-export function getDeckCards(db: Database.Database, deckId: number): DeckCard[] {
-  return db.prepare(`
-    SELECT dc.*, c.name, c.mana_cost, c.cmc, c.type_line, c.oracle_text,
-           c.colors, c.color_identity, c.keywords, c.power, c.toughness,
-           c.rarity, c.set_code, c.set_name, c.collector_number, c.layout,
-           c.image_uri_small, c.image_uri_normal, c.image_uri_large, c.image_uri_art_crop,
-           c.face_back_name, c.face_back_image_uri_normal,
-           c.legalities, c.released_at, c.artist,
-           c.oracle_id
+export function getDeckCards(db: Database.Database, deckId: number, lang = 'en'): DeckCard[] {
+  const rows = db.prepare(`
+    SELECT display.*, dc.id AS entry_id, dc.card_id, dc.deck_id, dc.board, dc.quantity,
+           dc.owned_quantity, dc.ignore_copy_limit, dc.ignore_color_identity
     FROM deck_cards dc
     JOIN cards c ON c.id = dc.card_id
-    WHERE dc.deck_id = ?
+    JOIN cards display ON display.id = ${DISPLAY_ID}
+    WHERE dc.deck_id = @deckId
     ORDER BY c.cmc ASC, c.name ASC
-  `).all(deckId).map((row: Record<string, unknown>) => {
-    const deckCard: DeckCard = {
-      id: row.id as number,
-      deck_id: row.deck_id as number,
-      card_id: row.card_id as string,
-      quantity: row.quantity as number,
-      owned_quantity: (row.owned_quantity as number | null) ?? null,
-      ignore_copy_limit: !!(row.ignore_copy_limit as number),
-      ignore_color_identity: !!(row.ignore_color_identity as number),
-      board: row.board as 'main' | 'sideboard',
-      card: {
-        id: row.card_id as string,
-        oracle_id: row.oracle_id as string,
-        name: row.name as string,
-        mana_cost: row.mana_cost as string,
-        cmc: row.cmc as number,
-        type_line: row.type_line as string,
-        oracle_text: row.oracle_text as string,
-        colors: JSON.parse((row.colors as string) || '[]'),
-        color_identity: JSON.parse((row.color_identity as string) || '[]'),
-        keywords: JSON.parse((row.keywords as string) || '[]'),
-        power: row.power as string | null,
-        toughness: row.toughness as string | null,
-        rarity: row.rarity as string,
-        set_code: row.set_code as string,
-        set_name: row.set_name as string,
-        collector_number: row.collector_number as string,
-        layout: row.layout as string,
-        image_uri_small: row.image_uri_small as string | null,
-        image_uri_normal: row.image_uri_normal as string | null,
-        image_uri_large: row.image_uri_large as string | null,
-        image_uri_art_crop: row.image_uri_art_crop as string | null,
-        face_back_name: row.face_back_name as string | null,
-        face_back_image_uri_normal: row.face_back_image_uri_normal as string | null,
-        legalities: JSON.parse((row.legalities as string) || '{}'),
-        released_at: row.released_at as string,
-        artist: row.artist as string,
-      },
-    };
-    return deckCard;
-  }) as DeckCard[];
+  `).all({ deckId, lang }) as Record<string, unknown>[];
+
+  return rows.map(({ entry_id, card_id, deck_id, board, quantity, owned_quantity,
+    ignore_copy_limit, ignore_color_identity, ...print }) => ({
+    id: entry_id as number,
+    deck_id: deck_id as number,
+    card_id: card_id as string,
+    quantity: quantity as number,
+    owned_quantity: owned_quantity as number | null,
+    ignore_copy_limit: !!ignore_copy_limit,
+    ignore_color_identity: !!ignore_color_identity,
+    board: board as DeckCard['board'],
+    card: rowToCard(print, card_id as string),
+  }));
 }
 
 /**
@@ -301,6 +274,7 @@ function nameIgnoresCopyLimit(db: Database.Database, deckId: number, cardName: s
 export function setDeckCardIgnoreLimit(
   db: Database.Database, deckId: number, cardId: string, ignore: boolean
 ): void {
+  cardId = inventoryId(db, cardId);
   db.prepare(
     'UPDATE deck_cards SET ignore_copy_limit = @ignore WHERE deck_id = @deckId AND card_id = @cardId'
   ).run({ deckId, cardId, ignore: ignore ? 1 : 0 });
@@ -327,6 +301,7 @@ export function setDeckCardIgnoreColors(
 export function addCardToDeck(
   db: Database.Database, deckId: number, cardId: string, board = 'main', count = 1
 ): void {
+  cardId = inventoryId(db, cardId);
   const card = getCardLimitInfo(db, cardId);
   if (!card || count <= 0) return;
 
@@ -349,6 +324,7 @@ export function addCardToDeck(
 export function updateCardQuantity(
   db: Database.Database, deckId: number, cardId: string, board: string, quantity: number
 ): void {
+  cardId = inventoryId(db, cardId);
   if (quantity > 0) {
     const card = getCardLimitInfo(db, cardId);
     const max = card && !nameIgnoresCopyLimit(db, deckId, card.name) ? getMaxCopies(card) : null;
@@ -371,6 +347,7 @@ export function updateCardQuantity(
 export function removeCardFromDeck(
   db: Database.Database, deckId: number, cardId: string, board: string
 ): void {
+  cardId = inventoryId(db, cardId);
   // In an owned deck, confirmed cards linger at quantity 0 (a pending
   // removal) so the change can be confirmed or discarded later.
   if (isOwnedDeck(db, deckId)) {

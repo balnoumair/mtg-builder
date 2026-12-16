@@ -27,9 +27,10 @@ describe('searchCards', () => {
   });
 
   it('filters by language and matches printed names', () => {
-    insertTestCard(db, { name: 'Lightning Bolt', lang: 'en' });
+    insertTestCard(db, { name: 'Lightning Bolt', oracle_id: 'bolt', lang: 'en' });
     insertTestCard(db, {
       name: 'Lightning Bolt',
+      oracle_id: 'bolt',
       lang: 'es',
       printed_name: 'Rayo',
     });

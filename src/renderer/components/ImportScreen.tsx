@@ -8,6 +8,7 @@ import {
 import { APP_LOCALES, type AppLocale } from '../../shared/i18n';
 import type { ImportProgress } from '../../shared/types';
 import { useI18n } from '../i18n/I18nProvider';
+import PageHeader from './PageHeader';
 import DriveBackupSection from './DriveBackupSection';
 import SheetSyncSection from './SheetSyncSection';
 import BackupPreviewView from './BackupPreview';
@@ -25,26 +26,6 @@ function formatBytes(bytes: number): string {
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
   return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
 }
-
-const sectionStyle: React.CSSProperties = {
-  marginTop: 22,
-  paddingTop: 16,
-  borderTop: '1px solid var(--border)',
-  textAlign: 'left',
-};
-
-const sectionTitleStyle: React.CSSProperties = {
-  margin: '0 0 4px',
-  fontSize: 13,
-  fontWeight: 600,
-  color: 'var(--text)',
-};
-
-const sectionHintStyle: React.CSSProperties = {
-  color: 'var(--text-mute)',
-  fontSize: 11,
-  margin: '0 0 12px',
-};
 
 export default function ImportScreen({
   onComplete,
@@ -201,283 +182,194 @@ export default function ImportScreen({
     }
   })();
 
-  // Opened from inside the app (Back available) this doubles as settings:
-  // language, sync, backups, playgroup sheet — needs room and scroll.
-  const manageMode = !!onCancel && !syncing;
   const showConfig = !syncing;
 
   return (
-    <div
-      style={{
-        position: 'relative',
-        display: 'flex',
-        height: '100vh',
-        alignItems: manageMode ? 'flex-start' : 'center',
-        justifyContent: 'center',
-        overflowY: manageMode || showConfig ? 'auto' : 'hidden',
-        padding: manageMode || (showConfig && onCancel) ? 'calc(var(--titlebar-h) + 52px) 0 40px' : 'calc(var(--titlebar-h) + 24px) 0 40px',
-        background: 'var(--bg-window)',
-        color: 'var(--text)',
-        fontFamily: 'var(--font-ui)',
-      }}
-    >
-      {onCancel && !syncing && (
-        <button
-          onClick={onCancel}
-          title={t('settings.backTitle')}
-          style={{
-            position: 'absolute',
-            top: 'calc(var(--titlebar-h) + 12px)',
-            left: 16,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '5px 9px 5px 7px',
-            background: 'transparent',
-            color: 'var(--text-dim)',
-            border: '1px solid var(--border-strong)',
-            borderRadius: 'var(--radius-sm)',
-            fontSize: 12,
-            cursor: 'pointer',
-          }}
-        >
-          <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-            <path
-              d="M7 2L3 5.5L7 9"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          {t('settings.back')}
-        </button>
-      )}
-      <div
-        style={{
-          width: '100%',
-          maxWidth: manageMode || showConfig ? 680 : 420,
-          margin: '0 24px',
-          padding: 28,
-          background: 'var(--bg-panel)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius)',
-          textAlign: 'center',
-        }}
-      >
-        <h1
-          style={{
-            margin: 0,
-            fontFamily: 'var(--font-display)',
-            fontSize: 22,
-            fontWeight: 600,
-            letterSpacing: '-0.01em',
-          }}
-        >
-          {onCancel ? t('sidebar.settings') : t('app.brand')}
-        </h1>
-        <p style={{ color: 'var(--text-dim)', fontSize: 12, marginTop: 6, marginBottom: 22 }}>
-          {onCancel ? t('settings.introManage') : t('settings.introFirstRun')}
-        </p>
-
-        {error && (
-          <div
-            style={{
-              marginBottom: 14,
-              padding: '8px 12px',
-              borderRadius: 'var(--radius-sm)',
-              background: 'rgba(201,123,114,0.08)',
-              border: '1px solid rgba(201,123,114,0.3)',
-              color: 'var(--danger)',
-              fontSize: 12,
-              textAlign: 'left',
-            }}
-          >
-            {error}
+    <div className="page settings-page">
+      <PageHeader
+        title={onCancel ? t('sidebar.settings') : t('app.brand')}
+        actions={onCancel && showConfig && (
+          <div className="page-actions">
+            <button className="action" onClick={onCancel} title={t('settings.backTitle')}>
+              <span aria-hidden>←</span> {t('settings.back')}
+            </button>
           </div>
         )}
+      />
+      <main className="page-content">
+        <div className={syncing ? 'sync-progress' : 'settings-content'}>
+          <p className="settings-intro">
+            {onCancel ? t('settings.introManage') : t('settings.introFirstRun')}
+          </p>
 
-        {showConfig && (
-          <div style={{ ...sectionStyle, marginTop: 0, paddingTop: 0, borderTop: 'none' }}>
-            <h2 style={sectionTitleStyle}>{t('settings.appLanguage')}</h2>
-            <p style={sectionHintStyle}>{t('settings.appLanguageHint')}</p>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {APP_LOCALES.map((opt) => (
-                <button
-                  key={opt.code}
-                  type="button"
-                  onClick={() => setLocale(opt.code as AppLocale)}
-                  style={{
-                    ...backupBtn,
-                    borderColor: locale === opt.code ? 'var(--accent-line)' : 'var(--border-strong)',
-                    color: locale === opt.code ? 'var(--accent)' : 'var(--text-dim)',
-                    background: locale === opt.code ? 'var(--accent-soft)' : 'transparent',
-                  }}
-                >
-                  {t(opt.labelKey)}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {showConfig && (
-          <div style={sectionStyle}>
-            <h2 style={sectionTitleStyle}>{t('settings.syncSection')}</h2>
-            <p style={sectionHintStyle}>{t('settings.syncHint')}</p>
-            <p style={{ ...sectionHintStyle, marginBottom: 8, color: 'var(--text-dim)' }}>
-              {t('settings.cardLanguages')}
-            </p>
-            <p style={sectionHintStyle}>{t('settings.cardLanguagesHint')}</p>
+          {error && (
             <div
               style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
-                gap: 6,
                 marginBottom: 14,
+                padding: '8px 12px',
+                borderRadius: 'var(--radius-sm)',
+                background: 'rgba(201,123,114,0.08)',
+                border: '1px solid rgba(201,123,114,0.3)',
+                color: 'var(--danger)',
+                fontSize: 12,
+                textAlign: 'left',
               }}
             >
-              {CARD_LANGUAGES.map((lang) => {
-                const checked = syncLanguages.includes(lang.code);
-                return (
-                  <label
-                    key={lang.code}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      fontSize: 12,
-                      color: 'var(--text-dim)',
-                      cursor: 'pointer',
-                      padding: '4px 6px',
-                      borderRadius: 'var(--radius-sm)',
-                      background: checked ? 'var(--accent-soft)' : 'transparent',
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleSyncLanguage(lang.code)}
-                    />
-                    {t(`cardLanguage.names.${lang.code}`)}
-                  </label>
-                );
-              })}
+              {error}
             </div>
-            {!syncing ? (
-              <button
-                onClick={() => void handleSync()}
-                style={{
-                  padding: '8px 16px',
-                  background: 'var(--accent-soft)',
-                  color: 'var(--accent)',
-                  border: '1px solid var(--accent-line)',
-                  borderRadius: 'var(--radius-sm)',
-                  fontSize: 12,
-                  cursor: 'pointer',
-                  fontFamily: 'var(--font-ui)',
-                }}
-              >
-                {t('settings.syncButton')}
-              </button>
-            ) : null}
-          </div>
-        )}
+          )}
 
-        {syncing && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
-            <p style={{ color: 'var(--text-dim)', fontSize: 12, margin: 0 }}>{statusText}</p>
-            <div
-              style={{
-                width: '100%',
-                height: 4,
-                background: 'var(--bg-input)',
-                borderRadius: 999,
-                overflow: 'hidden',
-                border: '1px solid var(--border)',
-              }}
-            >
+          {showConfig && (
+            <div>
+              <h2>{t('settings.appLanguage')}</h2>
+              <p className="settings-hint">{t('settings.appLanguageHint')}</p>
+              <div className="view-toggle">
+                {APP_LOCALES.map((opt) => (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    onClick={() => setLocale(opt.code as AppLocale)}
+                    aria-pressed={locale === opt.code}
+                  >
+                    {t(opt.labelKey)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {showConfig && (
+            <div className="settings-section">
+              <h2>{t('settings.syncSection')}</h2>
+              <p className="settings-hint">{t('settings.syncHint')}</p>
+              <p className="settings-label">
+                {t('settings.cardLanguages')}
+              </p>
+              <p className="settings-hint">{t('settings.cardLanguagesHint')}</p>
               <div
                 style={{
-                  height: '100%',
-                  width: `${pct}%`,
-                  background: 'var(--accent)',
-                  opacity: 0.7,
-                  transition: 'width 200ms',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
+                  gap: 6,
+                  marginBottom: 14,
                 }}
-              />
+              >
+                {CARD_LANGUAGES.map((lang) => {
+                  const checked = syncLanguages.includes(lang.code);
+                  return (
+                    <label
+                      key={lang.code}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        fontSize: 12,
+                        color: 'var(--text-dim)',
+                        cursor: 'pointer',
+                        padding: '4px 6px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: checked ? 'var(--accent-soft)' : 'transparent',
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleSyncLanguage(lang.code)}
+                      />
+                      {t(`cardLanguage.names.${lang.code}`)}
+                    </label>
+                  );
+                })}
+              </div>
+              <button className="action primary" onClick={() => void handleSync()}>
+                {t('settings.syncButton')}
+              </button>
             </div>
-            <p
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 10,
-                color: 'var(--text-mute)',
-                margin: 0,
-              }}
-            >
-              {pct}%
-            </p>
-          </div>
-        )}
+          )}
 
-        {!syncing && onCancel && (
-          <div style={sectionStyle}>
-            <p style={{ ...sectionHintStyle, marginBottom: 10 }}>
-              {t('settings.backupHint')}
-            </p>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-start' }}>
-              <button onClick={() => void handleBackup()} style={backupBtn}>
-                {t('settings.backup')}
-              </button>
-              <button onClick={() => void handleImportBackup()} style={backupBtn}>
-                {t('settings.importBackup')}
-              </button>
-            </div>
-            {backupStatus && (
+          {syncing && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+              <p style={{ color: 'var(--text-dim)', fontSize: 12, margin: 0 }}>{statusText}</p>
+              <div
+                style={{
+                  width: '100%',
+                  height: 4,
+                  background: 'var(--bg-input)',
+                  borderRadius: 999,
+                  overflow: 'hidden',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                <div
+                  style={{
+                    height: '100%',
+                    width: `${pct}%`,
+                    background: 'var(--accent)',
+                    opacity: 0.7,
+                    transition: 'width 200ms',
+                  }}
+                />
+              </div>
               <p
-                onClick={() => setBackupStatus(null)}
-                title={t('settings.dismiss')}
                 style={{
                   fontFamily: 'var(--font-mono)',
                   fontSize: 10,
-                  color: 'var(--text-dim)',
-                  marginTop: 12,
-                  marginBottom: 0,
-                  cursor: 'pointer',
-                  overflowWrap: 'anywhere',
+                  color: 'var(--text-mute)',
+                  margin: 0,
                 }}
               >
-                {backupStatus}
+                {pct}%
               </p>
-            )}
-            {backupPreview && pendingBackup && (
-              <BackupPreviewView
-                preview={backupPreview}
-                sourceLabel={t('settings.localBackupFile')}
-                busy={backupBusy}
-                onCancel={() => {
-                  setBackupPreview(null);
-                  setPendingBackup(null);
-                }}
-                onConfirm={(mode) => void applyBackup(mode)}
-              />
-            )}
-            <DriveBackupSection onImported={onBackupImported} />
-            <SheetSyncSection onPulled={onSheetPulled} />
-          </div>
-        )}
-      </div>
+            </div>
+          )}
+
+          {showConfig && onCancel && (
+            <div className="settings-section">
+              <h2>{t('settings.localBackupFile')}</h2>
+              <p className="settings-hint">{t('settings.backupHint')}</p>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-start' }}>
+                <button onClick={() => void handleBackup()} className="action">
+                  {t('settings.backup')}
+                </button>
+                <button onClick={() => void handleImportBackup()} className="action">
+                  {t('settings.importBackup')}
+                </button>
+              </div>
+              {backupStatus && (
+                <p
+                  onClick={() => setBackupStatus(null)}
+                  title={t('settings.dismiss')}
+                  style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 10,
+                    color: 'var(--text-dim)',
+                    marginTop: 12,
+                    marginBottom: 0,
+                    cursor: 'pointer',
+                    overflowWrap: 'anywhere',
+                  }}
+                >
+                  {backupStatus}
+                </p>
+              )}
+              {backupPreview && pendingBackup && (
+                <BackupPreviewView
+                  preview={backupPreview}
+                  sourceLabel={t('settings.localBackupFile')}
+                  busy={backupBusy}
+                  onCancel={() => {
+                    setBackupPreview(null);
+                    setPendingBackup(null);
+                  }}
+                  onConfirm={(mode) => void applyBackup(mode)}
+                />
+              )}
+              <DriveBackupSection onImported={onBackupImported} />
+              <SheetSyncSection onPulled={onSheetPulled} />
+            </div>
+          )}
+        </div>
+      </main>
     </div>
   );
 }
-
-const backupBtn: React.CSSProperties = {
-  padding: '6px 12px',
-  background: 'transparent',
-  border: '1px solid var(--border-strong)',
-  borderRadius: 'var(--radius-sm)',
-  color: 'var(--text-dim)',
-  fontSize: 12,
-  cursor: 'pointer',
-  fontFamily: 'var(--font-ui)',
-};

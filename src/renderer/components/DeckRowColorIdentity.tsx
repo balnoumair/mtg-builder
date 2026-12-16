@@ -13,7 +13,7 @@ interface Props {
 }
 
 export default function DeckRowColorIdentity({ colors, compact = false }: Props) {
-  const size = compact ? 10 : 11;
+  const size = compact ? 10 : 13;
   const width = columnWidth(size);
 
   if (!colors?.length) {

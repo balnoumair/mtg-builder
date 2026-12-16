@@ -14,11 +14,13 @@ describe('CardFilters', () => {
     const user = userEvent.setup();
     const first = renderCardFilters();
 
+    await user.click(screen.getByRole('button', { name: /^Color/ }));
     await user.click(screen.getByTitle('White'));
     expect(first.onUpdate).toHaveBeenCalledWith({ colors: ['W'] });
 
     cleanup();
     const second = renderCardFilters({ colors: ['W'] });
+    await user.click(screen.getByRole('button', { name: /^Color/ }));
     await user.click(screen.getByTitle('White'));
     expect(second.onUpdate).toHaveBeenCalledWith({ colors: undefined });
   });
@@ -27,11 +29,13 @@ describe('CardFilters', () => {
     const user = userEvent.setup();
     const filters = renderCardFilters();
 
+    await user.click(screen.getByRole('button', { name: /^Color/ }));
     await user.click(screen.getByTitle('Multicolor'));
     expect(filters.onUpdate).toHaveBeenCalledWith({ colorCategories: ['multicolor'] });
 
     cleanup();
     const colorless = renderCardFilters({ colorCategories: ['multicolor'] });
+    await user.click(screen.getByRole('button', { name: /^Color/ }));
     await user.click(screen.getByTitle('Colorless'));
     expect(colorless.onUpdate).toHaveBeenCalledWith({
       colorCategories: ['multicolor', 'colorless'],
@@ -42,6 +46,7 @@ describe('CardFilters', () => {
     const user = userEvent.setup();
     const filters = renderCardFilters();
 
+    await user.click(screen.getByRole('button', { name: /^Mana value/ }));
     await user.click(screen.getByTitle('Mana value 3'));
     expect(filters.onUpdate).toHaveBeenCalledWith({
       manaValues: [3],
@@ -51,6 +56,7 @@ describe('CardFilters', () => {
 
     cleanup();
     const multiple = renderCardFilters({ manaValues: [3] });
+    await user.click(screen.getByRole('button', { name: /^Mana value/ }));
     await user.click(screen.getByTitle('Mana value 5'));
     expect(multiple.onUpdate).toHaveBeenCalledWith({
       manaValues: [3, 5],
@@ -60,6 +66,7 @@ describe('CardFilters', () => {
 
     cleanup();
     const remove = renderCardFilters({ manaValues: [3, 5] });
+    await user.click(screen.getByRole('button', { name: /^Mana value/ }));
     await user.click(screen.getByTitle('Mana value 3'));
     expect(remove.onUpdate).toHaveBeenCalledWith({
       manaValues: [5],
@@ -72,11 +79,13 @@ describe('CardFilters', () => {
     const user = userEvent.setup();
     const typeRender = renderCardFilters();
 
+    await user.click(screen.getByRole('button', { name: /^Type/ }));
     await user.click(screen.getByRole('button', { name: 'Creature' }));
     expect(typeRender.onUpdate).toHaveBeenCalledWith({ types: ['Creature'] });
 
     cleanup();
     const allRender = renderCardFilters({ types: ['Creature'] });
+    await user.click(screen.getByRole('button', { name: /^Type/ }));
     await user.click(screen.getByRole('button', { name: 'All' }));
     expect(allRender.onUpdate).toHaveBeenCalledWith({ types: undefined });
   });

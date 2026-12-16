@@ -1,3 +1,6 @@
+import { displayCardName } from '../../shared/cardDisplay';
+import { useCardLanguage } from '../hooks/useCardLanguage';
+import PageHeader from './PageHeader';
 import { useEffect, useMemo, useState } from 'react';
 import type { WantItem } from '../../shared/types';
 import { BASIC_LAND_NAMES } from '../../shared/basicLands';
@@ -13,10 +16,11 @@ interface Props {
   collectionVersion: number;
 }
 
-const GRID_COLUMNS = '40px minmax(0, 1fr) 88px';
+const GRID_COLUMNS = '40px minmax(0, 1fr) min(35%, 166px)';
 
 export default function WantsView({ active, collectionVersion }: Props) {
   const { t } = useI18n();
+  const { language } = useCardLanguage();
   const [items, setItems] = useState<WantItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [excludeBasicLands, setExcludeBasicLands] = useState(true);
@@ -27,7 +31,7 @@ export default function WantsView({ active, collectionVersion }: Props) {
   useEffect(() => {
     if (!active) return;
     let cancelled = false;
-    window.electronAPI.getWants().then((result) => {
+    window.electronAPI.getWants(language).then((result) => {
       if (cancelled) return;
       setItems(result);
       setLoading(false);
@@ -35,7 +39,7 @@ export default function WantsView({ active, collectionVersion }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [active, collectionVersion]);
+  }, [active, collectionVersion, language]);
 
   const decks = useMemo(() => {
     const options = new Map<string, { value: string; label: string; count: number }>();
@@ -79,62 +83,30 @@ export default function WantsView({ active, collectionVersion }: Props) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const detailOwned = card ? (items.find((i) => i.name === card.name)?.owned ?? 0) : 0;
   const hiddenBasics = selectedItems.length - visible.length;
 
   return (
-    <div
-      style={{
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        background: 'var(--bg-main)',
-        overflow: 'hidden',
-        fontFamily: 'var(--font-ui)',
-        color: 'var(--text)',
-        height: '100%',
-      }}
-    >
-      {/* Header */}
-      <div
-        style={{
-          padding: 'var(--pad) var(--pad) var(--pad-tight)',
-          borderBottom: '1px solid var(--border)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-          <h1
-            style={{
-              margin: 0,
-              fontFamily: 'var(--font-display)',
-              fontSize: 18,
-              fontWeight: 600,
-              letterSpacing: '-0.01em',
-            }}
-          >
-            {t('wants.title')}
-          </h1>
-          <div
-            style={{
-              display: 'flex',
-              gap: 12,
-              fontFamily: 'var(--font-mono)',
-              fontSize: 11,
-              color: 'var(--text-mute)',
-            }}
-          >
-            <span>
-              <span style={{ color: 'var(--text-dim)' }}>{visible.length}</span>{' '}
-              {visible.length === 1 ? t('wants.cardsOne') : t('wants.cardsOther')}
-            </span>
-            <span>
-              <span style={{ color: 'var(--text-dim)' }}>{totalCopies}</span>{' '}
-              {totalCopies === 1 ? t('wants.copiesOne') : t('wants.copiesOther')}
-            </span>
+    <div className="page">
+      <PageHeader
+        title={t('wants.title')}
+        summary={
+          <div className="page-summary">
+            <span>{visible.length} {visible.length === 1 ? t('wants.cardsOne') : t('wants.cardsOther')}</span>
+            <span>{totalCopies} {totalCopies === 1 ? t('wants.copiesOne') : t('wants.copiesOther')}</span>
           </div>
-          <div style={{ flex: 1 }} />
+        }
+        actions={
+          <div className="page-actions">
+            <button className="action primary" onClick={handleCopy} disabled={visible.length === 0}>
+              {copied ? t('wants.copied') : t('wants.copyList')}
+            </button>
+          </div>
+        }
+      >
+        <div className="filter-toolbar">
           <FilterDropdown
             label={t('wants.decksFilter')}
+            align="left"
             options={decks}
             hidden={hiddenDecks.filter((id) => decks.some((deck) => deck.value === id))}
             onHiddenChange={setHiddenDecks}
@@ -145,7 +117,7 @@ export default function WantsView({ active, collectionVersion }: Props) {
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              fontSize: 11,
+              fontSize: 12,
               color: 'var(--text-dim)',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
@@ -163,25 +135,8 @@ export default function WantsView({ active, collectionVersion }: Props) {
               </span>
             )}
           </label>
-          <button
-            onClick={handleCopy}
-            disabled={visible.length === 0}
-            style={{
-              padding: '6px 12px',
-              background: copied ? 'rgba(134,169,140,0.12)' : 'var(--accent-soft)',
-              color: copied ? 'var(--good)' : 'var(--accent)',
-              border: `1px solid ${copied ? 'rgba(134,169,140,0.4)' : 'var(--accent-line)'}`,
-              borderRadius: 'var(--radius-sm)',
-              fontSize: 12,
-              cursor: visible.length === 0 ? 'default' : 'pointer',
-              opacity: visible.length === 0 ? 0.4 : 1,
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {copied ? t('wants.copied') : t('wants.copyList')}
-          </button>
         </div>
-      </div>
+      </PageHeader>
 
       {/* Ledger */}
       <div style={{ flex: 1, overflowY: 'auto' }}>
@@ -205,7 +160,7 @@ export default function WantsView({ active, collectionVersion }: Props) {
             </p>
           </div>
         ) : (
-          <div style={{ padding: '6px var(--pad) var(--pad)' }}>
+          <div style={{ padding: '6px var(--gutter) var(--gutter)' }}>
             {/* Column header */}
             <div
               style={{
@@ -214,10 +169,8 @@ export default function WantsView({ active, collectionVersion }: Props) {
                 gap: 12,
                 padding: '8px 10px 6px',
                 borderBottom: '1px solid var(--border-strong)',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 9,
-                textTransform: 'uppercase',
-                letterSpacing: '0.08em',
+                fontSize: 12,
+                fontWeight: 500,
                 color: 'var(--text-mute)',
               }}
             >
@@ -237,7 +190,6 @@ export default function WantsView({ active, collectionVersion }: Props) {
         <CardDetail
           card={card}
           onClose={close}
-          collectionQuantity={detailOwned}
         />
       )}
     </div>
@@ -254,7 +206,7 @@ function WantRow({ item, onClick }: { item: WantItem; onClick: () => void }) {
         gridTemplateColumns: GRID_COLUMNS,
         gap: 12,
         alignItems: 'center',
-        padding: '7px 10px',
+        padding: '10px',
         borderBottom: '1px solid var(--border)',
         cursor: 'pointer',
       }}
@@ -287,7 +239,7 @@ function WantRow({ item, onClick }: { item: WantItem; onClick: () => void }) {
               textOverflow: 'ellipsis',
             }}
           >
-            {item.name}
+            {displayCardName(item.card)}
           </span>
           <ManaSymbols cost={item.card.mana_cost || ''} size={11} />
           <span

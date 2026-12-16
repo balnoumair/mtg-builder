@@ -1,3 +1,4 @@
+import PageHeader from './PageHeader';
 import { useState } from 'react';
 import type { Deck, Tag } from '../../shared/types';
 import { groupDecksBySetGroup, MIXED_DECK_SET_GROUP_LABEL_KEY } from '../../shared/deckSetGroup';
@@ -85,9 +86,9 @@ export default function DeckList({
           alignItems: 'center',
           gap: 12,
           padding: '0 14px',
-          minHeight: 44,
-          paddingTop: 6,
-          paddingBottom: 6,
+          minHeight: 48,
+          paddingTop: 8,
+          paddingBottom: 8,
           borderTop: rowIndex ? '1px solid var(--border)' : 'none',
           cursor: renaming ? 'default' : 'pointer',
         }}
@@ -121,7 +122,6 @@ export default function DeckList({
                   padding: '3px 8px',
                   color: 'var(--text)',
                   fontSize: 13,
-                  outline: 'none',
                 }}
               />
             ) : (
@@ -158,7 +158,6 @@ export default function DeckList({
             </div>
           )}
         </div>
-        <div style={{ flex: 1, minWidth: 12 }} />
         <span
           style={{
             fontFamily: 'var(--font-mono)',
@@ -181,8 +180,8 @@ export default function DeckList({
           {deck.card_count ?? 0}
         </span>
         <div
-          style={{ display: 'inline-flex', gap: 6, opacity: 0, transition: 'opacity 120ms' }}
-          className="group-hover:opacity-100"
+          style={{ display: 'inline-flex', gap: 6 }}
+          className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
         >
           <button
             onClick={(e) => {
@@ -261,74 +260,28 @@ export default function DeckList({
   const attentionFilterActive = deckListFilter === 'attention';
 
   return (
-    <div
-      style={{
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        background: 'var(--bg-main)',
-        overflow: 'hidden',
-        fontFamily: 'var(--font-ui)',
-        color: 'var(--text)',
-        height: '100%',
-      }}
-    >
-      <div style={{ padding: 'var(--pad)', borderBottom: '1px solid var(--border)' }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
-          <h1
-            style={{
-              margin: 0,
-              fontFamily: 'var(--font-display)',
-              fontSize: 18,
-              fontWeight: 600,
-              letterSpacing: '-0.01em',
-            }}
-          >
-            {t('deckList.title')}
-          </h1>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-mute)' }}>
-            {hasDeckFilters ? `${decks.length}/${totalDeckCount}` : decks.length}
-          </span>
-          <div style={{ flex: 1 }} />
-          <button
-            onClick={() => setShowStats(true)}
-            title={t('deckList.statsTitle')}
-            style={{
-              padding: '5px 11px',
-              background: 'var(--bg-chip)',
-              border: '1px solid var(--border-strong)',
-              borderRadius: 'var(--radius-sm)',
-              color: 'var(--text-dim)',
-              fontSize: 12,
-              cursor: 'pointer',
-            }}
-          >
-            {t('deckList.stats')}
-          </button>
-          <button
-            onClick={() => setShowCreate((v) => !v)}
-            style={{
-              padding: '5px 11px',
-              background: 'var(--bg-chip)',
-              border: '1px solid var(--border-strong)',
-              borderRadius: 'var(--radius-sm)',
-              color: 'var(--text)',
-              fontSize: 12,
-              cursor: 'pointer',
-            }}
-          >
-            {t('deckList.newDeck')}
-          </button>
-        </div>
-
-
+    <div className="page">
+      <PageHeader
+        title={t('deckList.title')}
+        summary={<span>{hasDeckFilters ? `${decks.length}/${totalDeckCount}` : decks.length}</span>}
+        actions={
+          <div className="page-actions">
+            <button className="action" onClick={() => setShowStats(true)} title={t('deckList.statsTitle')}>
+              {t('deckList.stats')}
+            </button>
+            <button className="action primary" onClick={() => setShowCreate((v) => !v)} aria-expanded={showCreate}>
+              {t('deckList.newDeck')}
+            </button>
+          </div>
+        }
+      >
         {filterTags.length > 0 && (
           <div
             style={{
-              marginTop: 10,
               display: 'flex',
               alignItems: 'center',
               flexWrap: 'wrap',
+              marginBottom: 8,
               gap: 6,
             }}
           >
@@ -354,24 +307,14 @@ export default function DeckList({
           </div>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="filter-toolbar">
           <button
             type="button"
             aria-pressed={attentionFilterActive}
             onClick={() => onDeckListFilterChange(attentionFilterActive ? 'all' : 'attention')}
             title={t('deckList.needsAttentionTitle')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 7,
-              padding: '5px 9px',
-              background: attentionFilterActive ? 'rgba(201, 168, 108, 0.12)' : 'var(--bg-chip)',
-              border: `1px solid ${attentionFilterActive ? 'rgba(201, 168, 108, 0.4)' : 'var(--border-strong)'}`,
-              borderRadius: 'var(--radius-sm)',
-              color: attentionFilterActive ? '#c9a86c' : 'var(--text-dim)',
-              fontSize: 11,
-              cursor: 'pointer',
-            }}
+            className="filter-trigger"
+            data-active={attentionFilterActive}
           >
             <PendingChangesIcon />
             <span>{t('deckList.needsAttention')}</span>
@@ -409,20 +352,11 @@ export default function DeckList({
                 padding: '6px 10px',
                 color: 'var(--text)',
                 fontSize: 12,
-                outline: 'none',
               }}
             />
             <button
               onClick={handleCreate}
-              style={{
-                padding: '6px 12px',
-                background: 'var(--accent-soft)',
-                color: 'var(--accent)',
-                border: '1px solid var(--accent-line)',
-                borderRadius: 'var(--radius-sm)',
-                fontSize: 12,
-                cursor: 'pointer',
-              }}
+              className="action primary"
             >
               {t('deckList.create')}
             </button>
@@ -431,22 +365,15 @@ export default function DeckList({
                 setShowCreate(false);
                 setName('');
               }}
-              style={{
-                padding: '6px 12px',
-                background: 'transparent',
-                color: 'var(--text-mute)',
-                border: 'none',
-                fontSize: 12,
-                cursor: 'pointer',
-              }}
+              className="action"
             >
               {t('deckList.cancel')}
             </button>
           </div>
         )}
-      </div>
+      </PageHeader>
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: 'var(--pad)' }}>
+      <div className="page-content">
         {loading ? (
           <div style={{ color: 'var(--text-mute)', fontSize: 12 }}>{t('app.loading')}</div>
         ) : decks.length === 0 ? (

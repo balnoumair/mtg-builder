@@ -73,19 +73,9 @@ export default function FilterDropdown({
     <div ref={rootRef} style={{ position: 'relative' }}>
       <button
         onClick={() => setOpen((v) => !v)}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 6,
-          padding: '5px 10px',
-          background: hiddenCount > 0 ? 'var(--accent-soft)' : 'var(--bg-chip)',
-          border: `1px solid ${hiddenCount > 0 ? 'var(--accent-line)' : 'var(--border-strong)'}`,
-          borderRadius: 'var(--radius-sm)',
-          color: hiddenCount > 0 ? 'var(--accent)' : 'var(--text)',
-          fontSize: 12,
-          cursor: 'pointer',
-          fontFamily: 'var(--font-ui)',
-        }}
+        className="filter-trigger"
+        aria-expanded={open}
+        data-active={hiddenCount > 0}
       >
         {label}
         {hiddenCount > 0 && (
