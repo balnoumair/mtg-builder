@@ -1,3 +1,5 @@
+import Icon from './Icon';
+import Dialog from './Dialog';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Deck } from '../../shared/types';
 import { groupDecksBySetGroup, MIXED_DECK_SET_GROUP_LABEL_KEY } from '../../shared/deckSetGroup';
@@ -49,17 +51,6 @@ export default function DeckSwitcherModal({ decks, activeDeckId, onOpenDeck, onC
     }
   }, [filteredDecks.length]);
 
-  useEffect(() => {
-    const handler = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [onClose]);
-
   const openSelectedDeck = () => {
     const deck = filteredDecks[selectedIndex];
     if (deck) onOpenDeck(deck.id);
@@ -108,10 +99,10 @@ export default function DeckSwitcherModal({ decks, activeDeckId, onOpenDeck, onC
                     gap: 10,
                     padding: '8px 10px',
                     borderRadius: 'var(--radius-sm)',
-                    background: selected ? 'var(--bg-row-hov)' : active ? 'var(--bg-row-sel)' : 'transparent',
+                    background: selected ? 'var(--accent-soft)' : active ? 'var(--bg-row-sel)' : 'transparent',
                     color: selected || active ? 'var(--text)' : 'var(--text-dim)',
                     cursor: 'pointer',
-                    outline: selected ? '1px solid var(--border-strong)' : 'none',
+                    outline: selected ? '1px solid var(--accent-line)' : 'none',
                   }}
                 >
                   <DeckRowColorIdentity colors={deck.color_identity} />
@@ -153,124 +144,87 @@ export default function DeckSwitcherModal({ decks, activeDeckId, onOpenDeck, onC
   const { owned: ownedDecks, wishlist: wishlistDecks } = partitionDecks(filteredDecks);
 
   return (
-    <div
-      onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 120,
-        display: 'flex',
-        alignItems: 'flex-start',
-        justifyContent: 'center',
-        padding: 'min(18vh, 140px) 24px 24px',
-        background: 'rgba(0,0,0,0.58)',
-        backdropFilter: 'blur(5px)',
-        WebkitBackdropFilter: 'blur(5px)',
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('deckSwitcher.dialogLabel')}
-        onClick={(event) => event.stopPropagation()}
-        style={{
-          width: 'min(100%, 560px)',
-          maxHeight: 'min(620px, 72vh)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          background: 'var(--bg-panel)',
-          border: '1px solid var(--border-strong)',
-          borderRadius: 12,
-          boxShadow: '0 28px 80px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.04)',
-          color: 'var(--text)',
-          fontFamily: 'var(--font-ui)',
-        }}
-      >
-        <div style={{ padding: 12, borderBottom: '1px solid var(--border)' }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 9,
-              padding: '9px 10px',
-              background: 'var(--bg-input)',
-              border: '1px solid var(--border-input)',
-              borderRadius: 'var(--radius-sm)',
-            }}
-          >
-            <svg width="13" height="13" viewBox="0 0 13 13" fill="none" style={{ opacity: 0.55, flexShrink: 0 }}>
-              <circle cx="5.5" cy="5.5" r="3.8" stroke="currentColor" strokeWidth="1.2" />
-              <path d="M8.4 8.4L11.3 11.3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-            </svg>
-            <input
-              ref={inputRef}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={handleInputKeyDown}
-              placeholder={t('deckSwitcher.searchPlaceholder')}
-              aria-label={t('deckSwitcher.searchLabel')}
-              style={{
-                flex: 1,
-                minWidth: 0,
-                background: 'transparent',
-                border: 'none',
-                outline: 'none',
-                color: 'var(--text)',
-                fontSize: 14,
-              }}
-            />
-            <kbd
-              style={{
-                flexShrink: 0,
-                padding: '2px 5px',
-                border: '1px solid var(--border)',
-                borderRadius: 3,
-                background: 'var(--bg-chip)',
-                color: 'var(--text-mute)',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 9,
-              }}
-            >
-              esc
-            </kbd>
-          </div>
-        </div>
-
-        <div
-          role="listbox"
-          aria-label={t('deckSwitcher.listLabel')}
-          style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '4px 10px 12px' }}
-        >
-          {filteredDecks.length === 0 ? (
-            <p style={{ margin: 0, padding: '24px 10px', textAlign: 'center', color: 'var(--text-mute)', fontSize: 12 }}>
-              {t('deckSwitcher.noMatches', { query })}
-            </p>
-          ) : (
-            <>
-              {renderDeckSection('owned', ownedDecks)}
-              {renderDeckSection('wishlist', wishlistDecks)}
-            </>
-          )}
-        </div>
-
+    <Dialog label={t('deckSwitcher.dialogLabel')} size="switcher" onClose={onClose}>
+      <div style={{ padding: 12, borderBottom: '1px solid var(--border)' }}>
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 10,
-            padding: '9px 14px',
-            borderTop: '1px solid var(--border)',
-            color: 'var(--text-faint)',
-            fontFamily: 'var(--font-mono)',
-            fontSize: 9.5,
+            gap: 9,
+            padding: '9px 10px',
+            background: 'var(--bg-input)',
+            border: '1px solid var(--border-input)',
+            borderRadius: 'var(--radius-sm)',
           }}
         >
-          <span><b style={{ color: 'var(--text-mute)' }}>↑↓</b> {t('deckSwitcher.navigate')}</span>
-          <span><b style={{ color: 'var(--text-mute)' }}>↵</b> {t('deckSwitcher.open')}</span>
-          <span style={{ marginLeft: 'auto' }}>⌘E / Ctrl+E</span>
+          <Icon icon="search" />
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={handleInputKeyDown}
+            placeholder={t('deckSwitcher.searchPlaceholder')}
+            aria-label={t('deckSwitcher.searchLabel')}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              background: 'transparent',
+              border: 'none',
+              outline: 'none',
+              color: 'var(--text)',
+              fontSize: 14,
+            }}
+          />
+          <kbd
+            style={{
+              flexShrink: 0,
+              padding: '2px 5px',
+              border: '1px solid var(--border)',
+              borderRadius: 3,
+              background: 'var(--bg-chip)',
+              color: 'var(--text-mute)',
+              fontFamily: 'var(--font-mono)',
+              fontSize: 9,
+            }}
+          >
+            esc
+          </kbd>
         </div>
       </div>
-    </div>
+
+      <div
+        role="listbox"
+        aria-label={t('deckSwitcher.listLabel')}
+        style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '4px 10px 12px' }}
+      >
+        {filteredDecks.length === 0 ? (
+          <p style={{ margin: 0, padding: '24px 10px', textAlign: 'center', color: 'var(--text-mute)', fontSize: 12 }}>
+            {t('deckSwitcher.noMatches', { query })}
+          </p>
+        ) : (
+          <>
+            {renderDeckSection('owned', ownedDecks)}
+            {renderDeckSection('wishlist', wishlistDecks)}
+          </>
+        )}
+      </div>
+
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          padding: '9px 14px',
+          borderTop: '1px solid var(--border)',
+          color: 'var(--text-faint)',
+          fontFamily: 'var(--font-mono)',
+          fontSize: 9.5,
+        }}
+      >
+        <span><b style={{ color: 'var(--text-mute)' }}>↑↓</b> {t('deckSwitcher.navigate')}</span>
+        <span><b style={{ color: 'var(--text-mute)' }}>↵</b> {t('deckSwitcher.open')}</span>
+        <span style={{ marginLeft: 'auto' }}>⌘E / Ctrl+E</span>
+      </div>
+    </Dialog>
   );
 }

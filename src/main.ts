@@ -24,12 +24,12 @@ const createWindow = () => {
     titleBarStyle: 'hidden',
     ...(process.platform !== 'darwin' && {
       titleBarOverlay: {
-        color: '#0a0a0f',
-        symbolColor: '#ffffff',
+        color: '#18191e',
+        symbolColor: '#f0f0f3',
         height: 40,
       },
     }),
-    backgroundColor: '#0a0a0f',
+    backgroundColor: '#18191e',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
     },

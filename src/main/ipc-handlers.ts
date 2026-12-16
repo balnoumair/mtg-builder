@@ -53,7 +53,7 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle('db:status', () => {
     const db = getDb();
-    const row = db.prepare('SELECT COUNT(*) as count FROM cards').get() as { count: number };
+    const row = db.prepare('SELECT COUNT(*) as count FROM (SELECT DISTINCT oracle_id, set_code FROM cards)').get() as { count: number };
     return { ready: row.count > 0, cardCount: row.count };
   });
 
@@ -69,8 +69,8 @@ export function registerIpcHandlers(): void {
     return cardQueries.searchCards(getDb(), filters);
   });
 
-  ipcMain.handle('cards:get', (_event, id: string) => {
-    return cardQueries.getCard(getDb(), id);
+  ipcMain.handle('cards:get', (_event, id: string, lang?: string) => {
+    return cardQueries.getCard(getDb(), id, lang);
   });
 
   ipcMain.handle('cards:sets', () => {
@@ -226,8 +226,8 @@ export function registerIpcHandlers(): void {
     return deckQueries.deleteDeck(getDb(), id);
   });
 
-  ipcMain.handle('decks:getCards', (_event, deckId: number) => {
-    return deckQueries.getDeckCards(getDb(), deckId);
+  ipcMain.handle('decks:getCards', (_event, deckId: number, lang?: string) => {
+    return deckQueries.getDeckCards(getDb(), deckId, lang);
   });
 
   ipcMain.handle('decks:addCard', (_event, deckId: number, cardId: string, board?: string, count?: number) => {
@@ -271,6 +271,10 @@ export function registerIpcHandlers(): void {
     return collectionQueries.getCollectionQuantities(getDb(), cardIds);
   });
 
+  ipcMain.handle('collection:editionHoldings', (_event, cardId: string) => {
+    return collectionQueries.getEditionHoldings(getDb(), cardId);
+  });
+
   ipcMain.handle('collection:inDeckQuantities', (_event, cardIds: string[]) => {
     return collectionQueries.getInDeckQuantities(getDb(), cardIds);
   });
@@ -291,8 +295,8 @@ export function registerIpcHandlers(): void {
     return collectionQueries.getCollectionStats(getDb());
   });
 
-  ipcMain.handle('wants:list', () => {
-    return wantsQueries.getWants(getDb());
+  ipcMain.handle('wants:list', (_event, lang?: string) => {
+    return wantsQueries.getWants(getDb(), lang);
   });
 
   // Playgroup sheet sync

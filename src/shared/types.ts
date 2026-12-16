@@ -16,7 +16,15 @@ export interface Tag {
   deck_count?: number;
 }
 
+export interface EditionHolding {
+  set_code: string;
+  set_name: string;
+  quantity: number;
+  in_decks: number;
+}
+
 export interface Card {
+  /** Inventory print ID shared by all translations in this set. */
   id: string;
   oracle_id: string;
   name: string;
@@ -89,7 +97,7 @@ export interface DeckCard {
 
 export interface CardFilters {
   query?: string;
-  /** Restrict results to this Scryfall language code. */
+  /** Preferred display language. Fall back within the same set when unavailable. */
   lang?: string;
   colors?: string[];
   colorCategories?: ('multicolor' | 'colorless')[];
@@ -362,7 +370,7 @@ export interface ElectronAPI {
   syncCards(): Promise<void>;
   onSyncProgress(callback: (progress: ImportProgress) => void): () => void;
   searchCards(filters: CardFilters): Promise<CardSearchResult>;
-  getCard(id: string): Promise<Card | null>;
+  getCard(id: string, lang?: string): Promise<Card | null>;
   getSets(): Promise<CardSet[]>;
   /** Every set in the catalog, including ones with no cards imported. */
   getAllSets(): Promise<CardSet[]>;
@@ -382,7 +390,7 @@ export interface ElectronAPI {
   createDeck(deck: { name: string; format?: string }): Promise<Deck>;
   updateDeck(id: number, updates: Partial<Deck>): Promise<Deck>;
   deleteDeck(id: number): Promise<void>;
-  getDeckCards(deckId: number): Promise<DeckCard[]>;
+  getDeckCards(deckId: number, lang?: string): Promise<DeckCard[]>;
   addCardToDeck(deckId: number, cardId: string, board?: string, count?: number): Promise<void>;
   updateCardQuantity(deckId: number, cardId: string, board: string, quantity: number): Promise<void>;
   removeCardFromDeck(deckId: number, cardId: string, board: string): Promise<void>;
@@ -394,12 +402,13 @@ export interface ElectronAPI {
   getCollection(filters: CardFilters): Promise<{ cards: CollectionCard[]; total: number }>;
   getCollectionQuantities(cardIds: string[]): Promise<Record<string, number>>;
   /** Copies held in owned decks (basic lands excluded). */
+  getEditionHoldings(cardId: string): Promise<EditionHolding[]>;
   getInDeckQuantities(cardIds: string[]): Promise<Record<string, number>>;
   addToCollection(cardId: string, quantity?: number): Promise<void>;
   updateCollectionQuantity(cardId: string, quantity: number): Promise<void>;
   removeFromCollection(cardId: string): Promise<void>;
   getCollectionStats(): Promise<CollectionStats>;
-  getWants(): Promise<WantItem[]>;
+  getWants(lang?: string): Promise<WantItem[]>;
   getSheetSyncSettings(): Promise<SheetSyncSettings>;
   updateSheetSyncSettings(updates: Partial<SheetSyncSettings>): Promise<SheetSyncSettings>;
   pickServiceAccountKey(): Promise<SheetSyncSettings>;

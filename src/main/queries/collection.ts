@@ -1,25 +1,17 @@
 import type Database from 'better-sqlite3';
-import type { Card, CardFilters, CollectionCard, CollectionStats } from '../../shared/types';
+import type { CardFilters, CollectionCard, CollectionStats, EditionHolding } from '../../shared/types';
 import { buildSearchConditions } from './searchQuery';
 import { BASIC_LAND_NAMES } from '../../shared/basicLands';
-
-export function rowToCard(row: Record<string, unknown>): Card {
-  return {
-    ...row,
-    colors: JSON.parse((row.colors as string) || '[]'),
-    color_identity: JSON.parse((row.color_identity as string) || '[]'),
-    keywords: JSON.parse((row.keywords as string) || '[]'),
-    legalities: JSON.parse((row.legalities as string) || '{}'),
-  } as Card;
-}
+import { DISPLAY_ID, INVENTORY_ID, inventoryId, rowToCard } from './editions';
 
 function rowToCollectionCard(row: Record<string, unknown>): CollectionCard {
+  const { card_id, quantity, in_decks, added_at, ...print } = row;
   return {
-    card_id: row.card_id as string,
-    quantity: row.quantity as number,
-    in_decks: row.in_decks as number,
-    added_at: (row.added_at as string | null) ?? null,
-    card: rowToCard(row),
+    card_id: card_id as string,
+    quantity: quantity as number,
+    in_decks: in_decks as number,
+    added_at: (added_at as string | null) ?? null,
+    card: rowToCard(print, card_id as string),
   };
 }
 
@@ -51,20 +43,28 @@ const HOLDINGS_CTE = `
   )
 `;
 
+// Read-only breakdown for card details. The editable count stays set-specific.
+export function getEditionHoldings(db: Database.Database, cardId: string): EditionHolding[] {
+  return db.prepare(`
+    ${HOLDINGS_CTE}
+    SELECT c.set_code, c.set_name, SUM(h.quantity) AS quantity, SUM(h.in_decks) AS in_decks
+    FROM holdings h
+    JOIN cards c ON c.id = h.card_id
+    WHERE c.name = (SELECT name FROM cards WHERE id = ?)
+    GROUP BY c.set_code, c.set_name
+    ORDER BY c.set_name, c.set_code
+  `).all(cardId) as EditionHolding[];
+}
+
 export function getCollection(
   db: Database.Database,
   filters: CardFilters
 ): { cards: CollectionCard[]; total: number } {
   const conditions: string[] = [];
-  const params: Record<string, unknown> = {};
-
-  if (filters.lang) {
-    conditions.push('c.lang = @lang');
-    params.lang = filters.lang;
-  }
+  const params: Record<string, unknown> = { lang: filters.lang || 'en' };
 
   if (filters.query) {
-    const search = buildSearchConditions(filters.query, 'c.');
+    const search = buildSearchConditions(filters.query, 'display.');
     conditions.push(...search.conditions);
     Object.assign(params, search.params);
   }
@@ -163,14 +163,18 @@ export function getCollection(
   const validSorts = ['name', 'cmc', 'rarity', 'released_at'];
   const sort = validSorts.includes(sortColumn) ? sortColumn : 'name';
 
-  const countSql = `${HOLDINGS_CTE} SELECT COUNT(*) as total FROM holdings col JOIN cards c ON c.id = col.card_id ${whereClause}`;
-  const dataSql = `
-    ${HOLDINGS_CTE}
-    SELECT c.*, col.card_id, col.quantity, col.in_decks, col.added_at
+  const from = `
     FROM holdings col
     JOIN cards c ON c.id = col.card_id
+    JOIN cards display ON display.id = ${DISPLAY_ID}
+  `;
+  const countSql = `${HOLDINGS_CTE} SELECT COUNT(*) AS total ${from} ${whereClause}`;
+  const dataSql = `
+    ${HOLDINGS_CTE}
+    SELECT display.*, col.card_id, col.quantity, col.in_decks, col.added_at
+    ${from}
     ${whereClause}
-    ORDER BY c.${sort} ASC
+    ORDER BY display.${sort} ASC, col.card_id
     LIMIT @limit OFFSET @offset
   `;
 
@@ -186,50 +190,24 @@ export function getCollection(
   };
 }
 
-export function getCollectionQuantities(
-  db: Database.Database,
-  cardIds: string[]
-): Record<string, number> {
-  if (cardIds.length === 0) return {};
-
-  const placeholders = cardIds.map((_, i) => `@id${i}`).join(',');
-  const params: Record<string, string> = {};
-  cardIds.forEach((id, i) => { params[`id${i}`] = id; });
-
-  const rows = db.prepare(
-    `SELECT card_id, quantity FROM collection WHERE card_id IN (${placeholders})`
-  ).all(params) as { card_id: string; quantity: number }[];
-
-  const result: Record<string, number> = {};
-  for (const row of rows) {
-    result[row.card_id] = row.quantity;
-  }
-  return result;
+// Key results by each requested id, including callers with a localized print id.
+function quantitiesForPrints(db: Database.Database, ids: string[], source: string): Record<string, number> {
+  if (!ids.length) return {};
+  const rows = db.prepare(`
+    SELECT c.id, SUM(q.quantity) AS quantity
+    FROM cards c JOIN (${source}) q ON q.card_id = ${INVENTORY_ID}
+    WHERE c.id IN (SELECT value FROM json_each(?))
+    GROUP BY c.id
+  `).all(JSON.stringify(ids)) as { id: string; quantity: number }[];
+  return Object.fromEntries(rows.map(row => [row.id, row.quantity]));
 }
 
-/** Copies of each card held in owned decks, keyed by card id; absent when none. */
-export function getInDeckQuantities(
-  db: Database.Database,
-  cardIds: string[]
-): Record<string, number> {
-  if (cardIds.length === 0) return {};
+export function getCollectionQuantities(db: Database.Database, cardIds: string[]): Record<string, number> {
+  return quantitiesForPrints(db, cardIds, 'SELECT card_id, quantity FROM collection');
+}
 
-  const placeholders = cardIds.map((_, i) => `@id${i}`).join(',');
-  const params: Record<string, string> = {};
-  cardIds.forEach((id, i) => { params[`id${i}`] = id; });
-
-  const rows = db.prepare(`
-    SELECT card_id, SUM(in_decks) AS in_decks
-    FROM (${IN_DECKS_SQL})
-    WHERE card_id IN (${placeholders})
-    GROUP BY card_id
-  `).all(params) as { card_id: string; in_decks: number }[];
-
-  const result: Record<string, number> = {};
-  for (const row of rows) {
-    result[row.card_id] = row.in_decks;
-  }
-  return result;
+export function getInDeckQuantities(db: Database.Database, cardIds: string[]): Record<string, number> {
+  return quantitiesForPrints(db, cardIds, `SELECT card_id, in_decks AS quantity FROM (${IN_DECKS_SQL})`);
 }
 
 export function addToCollection(
@@ -237,6 +215,7 @@ export function addToCollection(
   cardId: string,
   quantity = 1
 ): void {
+  cardId = inventoryId(db, cardId);
   db.prepare(`
     INSERT INTO collection (card_id, quantity)
     VALUES (@cardId, @quantity)
@@ -250,9 +229,9 @@ export function updateCollectionQuantity(
   quantity: number
 ): void {
   if (quantity <= 0) {
-    db.prepare('DELETE FROM collection WHERE card_id = @cardId').run({ cardId });
+    removeFromCollection(db, cardId);
   } else {
-    db.prepare('UPDATE collection SET quantity = @quantity WHERE card_id = @cardId').run({ cardId, quantity });
+    db.prepare('UPDATE collection SET quantity = @quantity WHERE card_id = @cardId').run({ cardId: inventoryId(db, cardId), quantity });
   }
 }
 
@@ -260,7 +239,7 @@ export function removeFromCollection(
   db: Database.Database,
   cardId: string
 ): void {
-  db.prepare('DELETE FROM collection WHERE card_id = @cardId').run({ cardId });
+  db.prepare('DELETE FROM collection WHERE card_id = @cardId').run({ cardId: inventoryId(db, cardId) });
 }
 
 export function getCollectionStats(db: Database.Database): CollectionStats {

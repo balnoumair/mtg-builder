@@ -60,14 +60,15 @@
   },
   "cardBrowser": {
     "title": "Card Browser",
-    "searchPlaceholder": "Search cards… (name, text, or type)",
+    "countOne": "{count} card",
+    "countOther": "{count} cards",
+    "searchPlaceholder": "Search cards…",
     "searchTitle": "Words search name, rules text, and type. Prefixes: t: type, o: rules text, n: name. Quote phrases: t:\"human soldier\""
   },
   "myCards": {
     "title": "My Cards",
     "unique": "unique",
-    "searchPlaceholder": "Filter collection… (name, text, or type)",
-    "searchTitle": "Words search name, rules text, and type. Prefixes: t: type, o: rules text, n: name. Quote phrases: t:\"human soldier\"",
+    "searchPlaceholder": "Filter collection…",
     "emptyTitle": "No cards in your collection yet",
     "emptyHint": "Browse the catalog and add cards you own.",
     "browseCatalog": "Browse catalog",
@@ -91,11 +92,11 @@
     }
   },
   "deckEditor": {
-    "searchPlaceholder": "Search cards to add… (name, text, or type)",
+    "searchPlaceholder": "Search cards to add…",
     "cardFinder": "Card finder",
-    "deckPanel": "Deck",
-    "hideCardFinder": "Hide card finder",
-    "hideDeckPanel": "Hide deck panel",
+    "layout": "Deck layout",
+    "splitView": "Split view",
+    "deckOnly": "Deck only",
     "tabMain": "Main",
     "tabSideboard": "Sideboard",
     "tabNotes": "Notes",
@@ -157,6 +158,8 @@
     "of": "{current} of {total} cards"
   },
   "cardDetail": {
+    "edition": "Edition",
+    "otherEditions": "Other editions",
     "card": "Card",
     "previewSize": "Card preview size",
     "art": "art",
@@ -212,6 +215,7 @@
     }
   },
   "filters": {
+    "type": "Type",
     "color": "Color",
     "manaValue": "Mana value",
     "manaValueTitle": "Mana value {value}",
@@ -364,9 +368,6 @@
     }
   },
   "splitPane": {
-    "search": "Search",
-    "deck": "Deck",
-    "show": "Show {label}",
     "dividerTitle": "Drag to resize · Double-click to reset"
   },
   "deckList": {
@@ -459,7 +460,7 @@
     "emptyHint": "Cards you still need for wishlist decks and unconfirmed deck additions show up here once they're missing from My Cards.",
     "columnBuy": "Buy",
     "columnCard": "Card",
-    "columnOwned": "Owned",
+    "columnOwned": "Free across all editions",
     "sourcePending": "Unconfirmed addition to {deck}",
     "sourceWishlist": "Wanted by wishlist deck {deck}",
     "ownedOfNeeded": "{owned} of {needed}"

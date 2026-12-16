@@ -1,53 +1,42 @@
+import Icon, { type IconName } from './Icon';
 import { useI18n } from '../i18n/I18nProvider';
 
 interface Props<T extends string> {
   value: T;
   onChange: (next: T) => void;
-  options?: { value: T; label: string }[];
+  label?: string;
+  options?: { value: T; label: string; icon?: IconName }[];
 }
 
 export default function ViewToggle<T extends string = 'grid' | 'list'>({
   value,
   onChange,
+  label,
   options,
 }: Props<T>) {
   const { t } = useI18n();
-  const opts =
-    options ??
-    ([
-      { value: 'grid' as T, label: t('viewToggle.grid') },
-      { value: 'list' as T, label: t('viewToggle.list') },
-    ] as { value: T; label: string }[]);
+  const opts: NonNullable<Props<T>['options']> = options ?? [
+    { value: 'grid' as T, label: t('viewToggle.grid'), icon: 'grid' },
+    { value: 'list' as T, label: t('viewToggle.list'), icon: 'list' },
+  ];
 
   return (
     <div
-      style={{
-        display: 'flex',
-        gap: 1,
-        background: 'var(--border)',
-        padding: 1,
-        borderRadius: 'var(--radius-sm)',
-      }}
+      role={label ? 'group' : undefined}
+      aria-label={label}
+      className={options ? 'view-toggle' : 'view-toggle view-icons'}
     >
       {opts.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
-          style={{
-            padding: '3px 9px',
-            background: value === o.value ? 'var(--bg-row-sel)' : 'var(--bg-panel)',
-            color: value === o.value ? 'var(--text)' : 'var(--text-mute)',
-            border: 'none',
-            borderRadius: 3,
-            fontSize: 10,
-            fontFamily: 'var(--font-mono)',
-            textTransform: 'uppercase',
-            letterSpacing: '0.06em',
-            cursor: 'pointer',
-          }}
+          aria-pressed={value === o.value}
+          aria-label={o.label}
+          title={options ? undefined : o.label}
         >
-          {o.label}
+          {o.icon && <Icon icon={o.icon} />}
+          {options && o.label}
         </button>
       ))}
     </div>

@@ -13,11 +13,9 @@ export default function DeckSetGroupLabel({ label, compact = false }: Props) {
     >
       <span
         style={{
-          fontFamily: 'var(--font-mono)',
-          fontSize: compact ? 9 : 10,
-          textTransform: 'uppercase',
-          letterSpacing: '0.1em',
-          color: 'var(--text-faint)',
+          fontSize: compact ? 11 : 12,
+          fontWeight: 500,
+          color: 'var(--text-mute)',
           userSelect: 'none',
         }}
       >

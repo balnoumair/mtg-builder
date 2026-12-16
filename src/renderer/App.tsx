@@ -7,11 +7,11 @@ import {
   type ReactNode,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import './workspace.css';
 import type { DbStatus } from '../shared/types';
 import type { View } from './lib/types';
 import ImportScreen from './components/ImportScreen';
 import Sidebar from './components/Sidebar';
-import Titlebar from './components/Titlebar';
 import DeckSwitcherModal from './components/DeckSwitcherModal';
 import CardBrowser from './components/CardBrowser';
 import DeckList from './components/DeckList';
@@ -19,6 +19,7 @@ import DeckEditor from './components/DeckEditor';
 import CollectionView from './components/CollectionView';
 import WantsView from './components/WantsView';
 import ExternalDecksView from './components/ExternalDecksView';
+import { CardLanguageProvider } from './hooks/useCardLanguage';
 import { useDecks } from './hooks/useDecks';
 import { useTags } from './hooks/useTags';
 import { useI18n } from './i18n/I18nProvider';
@@ -166,18 +167,6 @@ export default function App() {
     setSyncing(true);
   };
 
-  const titleInfo = useMemo(() => {
-    if (view === 'deck-editor' && activeDeckId) {
-      const d = decks.find((x) => x.id === activeDeckId);
-      return { title: d?.name || t('views.deck'), subtitle: d?.format || '' };
-    }
-    if (view === 'collection') return { title: t('views.cardBrowser'), subtitle: '' };
-    if (view === 'my-cards') return { title: t('views.myCards'), subtitle: '' };
-    if (view === 'wants') return { title: t('views.wants'), subtitle: '' };
-    if (view === 'others-decks') return { title: t('views.othersDecks'), subtitle: '' };
-    return { title: t('views.decks'), subtitle: '' };
-  }, [view, activeDeckId, decks, t]);
-
   if (dbStatus === null) {
     return (
       <div
@@ -222,7 +211,6 @@ export default function App() {
         overflow: 'hidden',
       }}
     >
-      <Titlebar title={titleInfo.title} subtitle={titleInfo.subtitle} />
       <div style={{ flex: 1, display: 'flex', overflow: 'hidden', minHeight: 0 }}>
         <Sidebar
           view={view}
@@ -246,71 +234,81 @@ export default function App() {
             width: 4,
             flexShrink: 0,
             cursor: 'col-resize',
-            background: 'var(--border)',
+            background: 'var(--sidebar-divider, var(--border))',
             touchAction: 'none',
           }}
         />
-        <main style={{ flex: 1, overflow: 'hidden', display: 'flex', minWidth: 0 }}>
-          {/* The three primary views stay mounted and toggle visibility so
-              switching between them never remounts and re-fetches (which would
-              flash a loading/empty state). The per-deck editor stays conditional. */}
-          <ViewPane active={view === 'collection'}>
-            <CardBrowser onCollectionChanged={bumpCollection} collectionVersion={collectionVersion} />
-          </ViewPane>
-          <ViewPane active={view === 'my-cards'}>
-            <CollectionView
-              collectionVersion={collectionVersion}
-              onNavigateToBrowse={() => setView('collection')}
-            />
-          </ViewPane>
-          <ViewPane active={view === 'wants'}>
-            <WantsView active={view === 'wants'} collectionVersion={collectionVersion} />
-          </ViewPane>
-          <ViewPane active={view === 'decks'}>
-            <DeckList
-              decks={visibleDecks}
-              loading={decksLoading}
-              onOpenDeck={handleOpenDeck}
-              onCreateDeck={handleCreateDeck}
-              onDeleteDeck={handleDeleteDeck}
-              onRenameDeck={(id, name) => updateDeck(id, { name })}
-              totalDeckCount={decks.length}
-              deckListFilter={deckListFilter}
-              onDeckListFilterChange={setDeckListFilter}
-              tags={tags}
-              tagFilter={tagFilter}
-              onToggleTagFilter={toggleTagFilter}
-              filterTags={tags.filter((t) => tagFilter.includes(t.id))}
-              onClearTagFilter={() => setTagFilter([])}
-              onRenameTag={(id, name) => updateTag(id, { name })}
-              onRecolorTag={(id, color) => updateTag(id, { color })}
-              onDeleteTag={handleDeleteTag}
-            />
-          </ViewPane>
-          <ViewPane active={view === 'others-decks'}>
-            <ExternalDecksView
-              active={view === 'others-decks'}
-              syncVersion={sheetSyncVersion}
-            />
-          </ViewPane>
-          {activeDeckId !== null && (
-            <ViewPane active={view === 'deck-editor'}>
-              <DeckEditor
-                deckId={activeDeckId}
-                active={view === 'deck-editor'}
-                decks={decks}
-                onUpdateDeck={updateDeck}
-                onRenameDeck={(id, name) => updateDeck(id, { name })}
-                onDeleteDeck={handleDeleteDeck}
-                onDeckCardsChanged={refreshDecks}
+        <CardLanguageProvider>
+          <main style={{ flex: 1, overflow: 'hidden', display: 'flex', minWidth: 0 }}>
+            {/* The three primary views stay mounted and toggle visibility so
+                switching between them never remounts and re-fetches (which would
+                flash a loading/empty state). The per-deck editor stays conditional. */}
+            <ViewPane active={view === 'collection'}>
+              <CardBrowser
+                active={view === 'collection' && !deckSwitcherOpen}
                 onCollectionChanged={bumpCollection}
-                tags={tags}
-                onSetDeckTags={handleSetDeckTags}
-                onCreateTag={createTag}
+                collectionVersion={collectionVersion}
               />
             </ViewPane>
-          )}
-        </main>
+            <ViewPane active={view === 'my-cards'}>
+              <CollectionView
+                active={view === 'my-cards' && !deckSwitcherOpen}
+                collectionVersion={collectionVersion}
+                onCollectionChanged={bumpCollection}
+                onNavigateToBrowse={() => setView('collection')}
+              />
+            </ViewPane>
+            <ViewPane active={view === 'wants'}>
+              <WantsView active={view === 'wants'} collectionVersion={collectionVersion} />
+            </ViewPane>
+            <ViewPane active={view === 'decks'}>
+              <DeckList
+                decks={visibleDecks}
+                loading={decksLoading}
+                onOpenDeck={handleOpenDeck}
+                onCreateDeck={handleCreateDeck}
+                onDeleteDeck={handleDeleteDeck}
+                onRenameDeck={(id, name) => updateDeck(id, { name })}
+                totalDeckCount={decks.length}
+                deckListFilter={deckListFilter}
+                onDeckListFilterChange={setDeckListFilter}
+                tags={tags}
+                tagFilter={tagFilter}
+                onToggleTagFilter={toggleTagFilter}
+                filterTags={tags.filter((t) => tagFilter.includes(t.id))}
+                onClearTagFilter={() => setTagFilter([])}
+                onRenameTag={(id, name) => updateTag(id, { name })}
+                onRecolorTag={(id, color) => updateTag(id, { color })}
+                onDeleteTag={handleDeleteTag}
+              />
+            </ViewPane>
+            <ViewPane active={view === 'others-decks'}>
+              <ExternalDecksView
+                active={view === 'others-decks'}
+                syncVersion={sheetSyncVersion}
+              />
+            </ViewPane>
+            {activeDeckId !== null && (
+              <ViewPane active={view === 'deck-editor'}>
+                <DeckEditor
+                  deckId={activeDeckId}
+                  switcherOpen={deckSwitcherOpen}
+                  active={view === 'deck-editor'}
+                  decks={decks}
+                  onUpdateDeck={updateDeck}
+                  onRenameDeck={(id, name) => updateDeck(id, { name })}
+                  onDeleteDeck={handleDeleteDeck}
+                  onDeckCardsChanged={refreshDecks}
+                  onCollectionChanged={bumpCollection}
+                  collectionVersion={collectionVersion}
+                  tags={tags}
+                  onSetDeckTags={handleSetDeckTags}
+                  onCreateTag={createTag}
+                />
+              </ViewPane>
+            )}
+          </main>
+        </CardLanguageProvider>
         {deckSwitcherOpen && (
           <DeckSwitcherModal
             decks={decks}

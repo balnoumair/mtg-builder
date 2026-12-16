@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import type { Card } from '../../shared/types';
-import { displayCardName } from '../../shared/cardDisplay';
+import { displayCardName, displayTypeLine, displayOracleText } from '../../shared/cardDisplay';
 import CardImage from './CardImage';
+import CardListRow from './CardListRow';
 import { previewOnModifiedClick } from '../lib/cardClick';
 import { cardHoverBar, cardHoverButton, cardRowButton } from '../lib/cardControls';
 import ManaSymbols, { ColorIdentity } from './ManaSymbols';
 import { getManaMeta } from '../lib/mana';
-import CardSizeControl from './CardSizeControl';
 import CountTag from './CountTag';
-import { CARD_GRID_MIN_WIDTH, useCardSize } from '../lib/cardSize';
+import { CARD_GRID_MIN_WIDTH, type CardSize } from '../lib/cardSize';
 import { getMaxCopies, PLAYSET_SIZE } from '../../shared/deckLimits';
 import type { MessageKey } from '../../shared/i18n';
 import { useI18n } from '../i18n/I18nProvider';
@@ -17,6 +17,7 @@ type Translate = ReturnType<typeof useI18n>['t'];
 
 interface Props {
   cards: Card[];
+  cardSize?: CardSize;
   loading: boolean;
   onCardClick: (card: Card) => void;
   onViewCard?: (card: Card) => void;
@@ -61,6 +62,7 @@ const RARITY_SHORT_KEYS: Record<string, MessageKey> = {
 
 export default function CardGrid({
   cards,
+  cardSize = 'standard',
   loading,
   onCardClick,
   onViewCard,
@@ -80,30 +82,19 @@ export default function CardGrid({
   const { t } = useI18n();
   const otherDecks = (cardId: string, decked: number) =>
     currentDeckQuantities ? Math.max(0, decked - (currentDeckQuantities[cardId] ?? 0)) : undefined;
-  const [cardSize, setCardSize] = useCardSize();
-  const minTileWidth = CARD_GRID_MIN_WIDTH[cardSize];
-  const sizeControl = view === 'grid' ? (
-    <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>
-      <CardSizeControl value={cardSize} onChange={setCardSize} />
-    </div>
-  ) : null;
+  const gridStyle = {
+    display: 'grid',
+    gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${CARD_GRID_MIN_WIDTH[cardSize]}px), 1fr))`,
+    gap: 14,
+  };
 
   if (loading && cards.length === 0) {
     return (
-      <>
-        {sizeControl}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(auto-fill, minmax(${minTileWidth}px, 1fr))`,
-            gap: 14,
-          }}
-        >
-          {Array.from({ length: 16 }).map((_, i) => (
-            <div key={i} className="card-skeleton" style={{ aspectRatio: '488 / 680' }} />
-          ))}
-        </div>
-      </>
+      <div style={gridStyle}>
+        {Array.from({ length: 16 }).map((_, i) => (
+          <div key={i} className="card-skeleton" style={{ aspectRatio: '488 / 680' }} />
+        ))}
+      </div>
     );
   }
 
@@ -135,7 +126,7 @@ export default function CardGrid({
           overflow: 'hidden',
         }}
       >
-        {cards.map((card, i) => {
+        {cards.map((card) => {
           const qty = ownedQuantities?.[card.id] ?? 0;
           const inDeck = deckQuantities?.[card.id] ?? 0;
           const max = onAddPlayset && playsetTarget === 'deck' && !unlimitedNames?.has(card.name)
@@ -145,62 +136,24 @@ export default function CardGrid({
           const decked = inDecksQuantities?.[card.id] ?? 0;
           const sel = selectedId === card.id;
           return (
-            <div
+            <CardListRow
               key={card.id}
-              className="group"
-              onClickCapture={(e) => previewOnModifiedClick(e, onViewCard ? () => onViewCard(card) : undefined)}
-              onClick={() => onCardClick(card)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                padding: '0 var(--pad)',
-                height: 'var(--row-h)',
-                borderTop: i ? '1px solid var(--border)' : 'none',
-                cursor: 'pointer',
-                background: sel ? 'var(--bg-row-sel)' : 'transparent',
-              }}
-              onMouseEnter={(e) => {
-                if (!sel) e.currentTarget.style.background = 'var(--bg-row-hov)';
-              }}
-              onMouseLeave={(e) => {
-                if (!sel) e.currentTarget.style.background = 'transparent';
-              }}
+              card={card}
+              selected={sel}
+              onCardClick={onCardClick}
+              onViewCard={onViewCard}
+              showType
+              nameSuffix={<ColorIdentity colors={card.color_identity ?? []} size={9} />}
+              counts={
+                <CountTags
+                  inDeck={inDeck}
+                  newCount={newQuantities?.[card.id] ?? 0}
+                  owned={qty}
+                  decked={inDecksQuantities ? decked : undefined}
+                  otherDecks={otherDecks(card.id, decked)}
+                />
+              }
             >
-              <ColorIdentity colors={card.color_identity ?? []} size={9} />
-              <span
-                style={{
-                  flex: 1,
-                  fontSize: 12.5,
-                  overflow: 'hidden',
-                  whiteSpace: 'nowrap',
-                  textOverflow: 'ellipsis',
-                }}
-              >
-                {displayCardName(card)}
-              </span>
-              <CountTags
-                inDeck={inDeck}
-                newCount={newQuantities?.[card.id] ?? 0}
-                owned={qty}
-                decked={inDecksQuantities ? decked : undefined}
-                otherDecks={otherDecks(card.id, decked)}
-              />
-              <span
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 10,
-                  color: 'var(--text-mute)',
-                  minWidth: 120,
-                  textAlign: 'right',
-                  overflow: 'hidden',
-                  whiteSpace: 'nowrap',
-                  textOverflow: 'ellipsis',
-                }}
-              >
-                {card.type_line}
-              </span>
-              <ManaSymbols cost={card.mana_cost} size={11} />
               {onAddPlayset && (
                 <button
                   onClick={(e) => {
@@ -261,7 +214,7 @@ export default function CardGrid({
               {onRemoveFromCollection && qty > 0 && (
                 <RemoveCollectionButton card={card} quantity={qty} onRemove={() => onRemoveFromCollection(card)} />
               )}
-            </div>
+            </CardListRow>
           );
         })}
       </div>
@@ -269,43 +222,33 @@ export default function CardGrid({
   }
 
   return (
-    <>
-      {sizeControl}
-      <div
-        className={`card-results${loading ? ' refreshing' : ''}`}
-        style={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(auto-fill, minmax(${minTileWidth}px, 1fr))`,
-          gap: 14,
-        }}
-      >
-        {cards.map((card) => {
-          const inDeck = deckQuantities?.[card.id] ?? 0;
-          const max = onAddPlayset && playsetTarget === 'deck' && !unlimitedNames?.has(card.name)
-            ? getMaxCopies(card)
-            : null;
-          const atMax = max !== null && inDeck >= max;
-          return (
-            <CardTile
-              key={card.id}
-              card={card}
-              owned={ownedQuantities?.[card.id] ?? 0}
-              inDeck={inDeck}
-              newCount={newQuantities?.[card.id] ?? 0}
-              decked={inDecksQuantities ? inDecksQuantities[card.id] ?? 0 : undefined}
-              otherDecks={otherDecks(card.id, inDecksQuantities?.[card.id] ?? 0)}
-              selected={selectedId === card.id}
-              onClick={() => onCardClick(card)}
-              onView={onViewCard ? () => onViewCard(card) : undefined}
-              onAdd={!onViewCard && onAddToDeck ? () => onAddToDeck(card) : undefined}
-              onAddPlayset={onAddPlayset && !atMax ? () => onAddPlayset(card) : undefined}
-              playsetTitle={playsetTitle(playsetTarget, t)}
-              onRemove={onRemoveFromCollection ? () => onRemoveFromCollection(card) : undefined}
-            />
-          );
-        })}
-      </div>
-    </>
+    <div className={`card-results${loading ? ' refreshing' : ''}`} style={gridStyle}>
+      {cards.map((card) => {
+        const inDeck = deckQuantities?.[card.id] ?? 0;
+        const max = onAddPlayset && playsetTarget === 'deck' && !unlimitedNames?.has(card.name)
+          ? getMaxCopies(card)
+          : null;
+        const atMax = max !== null && inDeck >= max;
+        return (
+          <CardTile
+            key={card.id}
+            card={card}
+            owned={ownedQuantities?.[card.id] ?? 0}
+            inDeck={inDeck}
+            newCount={newQuantities?.[card.id] ?? 0}
+            decked={inDecksQuantities ? inDecksQuantities[card.id] ?? 0 : undefined}
+            otherDecks={otherDecks(card.id, inDecksQuantities?.[card.id] ?? 0)}
+            selected={selectedId === card.id}
+            onClick={() => onCardClick(card)}
+            onView={onViewCard ? () => onViewCard(card) : undefined}
+            onAdd={!onViewCard && onAddToDeck ? () => onAddToDeck(card) : undefined}
+            onAddPlayset={onAddPlayset && !atMax ? () => onAddPlayset(card) : undefined}
+            playsetTitle={playsetTitle(playsetTarget, t)}
+            onRemove={onRemoveFromCollection ? () => onRemoveFromCollection(card) : undefined}
+          />
+        );
+      })}
+    </div>
   );
 }
 
@@ -356,7 +299,7 @@ function CountTags({ inDeck, newCount, owned, decked, otherDecks }: { inDeck: nu
   const total = owned + (decked ?? 0);
   if (inDeck <= 0 && total <= 0) return null;
   return (
-    <span style={{ display: 'inline-flex', gap: 4, flexShrink: 0 }}>
+    <span className="card-counts">
       <DeckTags inDeck={inDeck} newCount={newCount} />
       {owned > 0 && <CountTag kind="free" count={owned} title={ownedSplitTitle(owned, decked, t)} />}
       <DecksTag decked={decked} otherDecks={otherDecks} />
@@ -394,7 +337,7 @@ function CardTile({ card, owned, inDeck, newCount, decked, otherDecks, selected,
       <div
         onClickCapture={(e) => previewOnModifiedClick(e, onView)}
         onClick={onClick}
-        className="group"
+        className="group card-print"
         style={{
           position: 'relative',
           borderRadius: 'var(--radius-tile)',
@@ -640,7 +583,7 @@ function CardTile({ card, owned, inDeck, newCount, decked, otherDecks, selected,
           textOverflow: 'ellipsis',
         }}
       >
-        <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{card.type_line}</span>
+        <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayTypeLine(card)}</span>
         {rarityShortKey && <span style={{ color: 'var(--text-faint)' }}>{t(rarityShortKey)}</span>}
       </div>
       <div
@@ -656,7 +599,7 @@ function CardTile({ card, owned, inDeck, newCount, decked, otherDecks, selected,
           minHeight: 76,
         }}
       >
-        {card.oracle_text || '—'}
+        {displayOracleText(card) || '—'}
       </div>
       {(total > 0 || inDeck > 0) && (
         <div

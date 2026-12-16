@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3';
 import { randomUUID } from 'node:crypto';
+import { INVENTORY_ORDER } from './queries/editions';
 import { createTag } from './queries/tags';
 import { isTagColor } from '../shared/tagColors';
 import { tMain } from './i18n';
@@ -185,7 +186,22 @@ function validateBackup(parsed: unknown): AppBackup {
   if (!backup.collection.every(isCardIdentity)) {
     throw new Error(tMain('main.backup.invalidCollection'));
   }
-  return backup;
+  // Older saves can have several translations of one edition. Sum those
+  // entries before replacing local quantities, including in the preview.
+  const collection = new Map<string, BackupCollectionCard>();
+  for (const card of backup.collection) {
+    const key = cardKey(card);
+    const previous = collection.get(key);
+    if (!previous) {
+      collection.set(key, { ...card });
+      continue;
+    }
+    previous.quantity += card.quantity;
+    if (card.added_at && (!previous.added_at || card.added_at < previous.added_at)) {
+      previous.added_at = card.added_at;
+    }
+  }
+  return { ...backup, collection: [...collection.values()] };
 }
 
 function cardKey(card: { name: string; oracle_id: string; set_code: string }): string {
@@ -196,11 +212,11 @@ function createCardResolver(db: Database.Database) {
   return db.prepare(`
     SELECT COALESCE(
       (SELECT id FROM cards WHERE oracle_id = @oracle_id AND set_code = @set_code
-         ORDER BY CAST(collector_number AS INTEGER) ASC, collector_number ASC LIMIT 1),
+         ORDER BY ${INVENTORY_ORDER} LIMIT 1),
       (SELECT id FROM cards WHERE oracle_id = @oracle_id
-         ORDER BY released_at DESC, CAST(collector_number AS INTEGER) ASC LIMIT 1),
+         ORDER BY released_at DESC, set_code, ${INVENTORY_ORDER} LIMIT 1),
       (SELECT id FROM cards WHERE name = @name
-         ORDER BY released_at DESC, CAST(collector_number AS INTEGER) ASC LIMIT 1)
+         ORDER BY released_at DESC, set_code, ${INVENTORY_ORDER} LIMIT 1)
     ) AS id
   `);
 }

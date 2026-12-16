@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3';
 import type { Card, CardFilters, CardSearchResult, CardSet } from '../../shared/types';
+import { CATALOG_LANGUAGE, DISPLAY_ID, INVENTORY_ID, inventoryId, rowToCard } from './editions';
 import { buildSearchConditions } from './searchQuery';
 
 const VALID_LAYOUTS = new Set([
@@ -8,24 +9,9 @@ const VALID_LAYOUTS = new Set([
   'prototype', 'battle', 'planar', 'scheme', 'prepare',
 ]);
 
-function rowToCard(row: Record<string, unknown>): Card {
-  return {
-    ...row,
-    colors: JSON.parse((row.colors as string) || '[]'),
-    color_identity: JSON.parse((row.color_identity as string) || '[]'),
-    keywords: JSON.parse((row.keywords as string) || '[]'),
-    legalities: JSON.parse((row.legalities as string) || '{}'),
-  } as Card;
-}
-
 export function searchCards(db: Database.Database, filters: CardFilters): CardSearchResult {
   const conditions: string[] = [];
   const params: Record<string, unknown> = {};
-
-  if (filters.lang) {
-    conditions.push('lang = @lang');
-    params.lang = filters.lang;
-  }
 
   if (filters.query) {
     const search = buildSearchConditions(filters.query);
@@ -117,6 +103,9 @@ export function searchCards(db: Database.Database, filters: CardFilters): CardSe
     params.format = filters.format;
   }
 
+  conditions.push(CATALOG_LANGUAGE);
+  params.lang = filters.lang || 'en';
+
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
   const pageSize = filters.pageSize || 60;
@@ -127,10 +116,10 @@ export function searchCards(db: Database.Database, filters: CardFilters): CardSe
   const validSorts = ['name', 'cmc', 'rarity', 'released_at'];
   const sort = validSorts.includes(sortColumn) ? sortColumn : 'name';
 
-  const countSql = `SELECT COUNT(*) as total FROM cards ${whereClause}`;
+  const countSql = `SELECT COUNT(*) as total FROM cards c ${whereClause}`;
   const dataSql = `
-    SELECT * FROM cards ${whereClause}
-    ORDER BY ${sort} ASC
+    SELECT c.*, ${INVENTORY_ID} AS inventory_id FROM cards c ${whereClause}
+    ORDER BY ${sort} ASC, c.set_code, c.oracle_id
     LIMIT @limit OFFSET @offset
   `;
 
@@ -141,14 +130,19 @@ export function searchCards(db: Database.Database, filters: CardFilters): CardSe
   const rows = db.prepare(dataSql).all(params) as Record<string, unknown>[];
 
   return {
-    cards: rows.map(rowToCard),
+    cards: rows.map(({ inventory_id, ...row }) => rowToCard(row, inventory_id as string)),
     total: countRow.total,
   };
 }
 
-export function getCard(db: Database.Database, id: string): Card | null {
-  const row = db.prepare('SELECT * FROM cards WHERE id = ?').get(id) as Record<string, unknown> | undefined;
-  return row ? rowToCard(row) : null;
+export function getCard(db: Database.Database, id: string, lang?: string): Card | null {
+  const sharedId = inventoryId(db, id);
+  const row = db.prepare(`
+    SELECT display.* FROM cards c
+    JOIN cards display ON display.id = ${DISPLAY_ID}
+    WHERE c.id = @id
+  `).get({ id: lang ? sharedId : id, lang: lang ?? null }) as Record<string, unknown> | undefined;
+  return row ? rowToCard(row, sharedId) : null;
 }
 
 export function getSets(db: Database.Database): CardSet[] {

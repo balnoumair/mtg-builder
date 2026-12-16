@@ -1,12 +1,13 @@
 import type Database from 'better-sqlite3';
+import { INVENTORY_ID } from './queries/editions';
 
 // Collapse variant arts within a set only: keep one plain (lowest-numbered)
 // print per (set_code, oracle_id, lang). Reprints in other sets and other
 // languages stay — decks group by set/block and must keep the print from the
 // set they belong to.
 //
-// Decks, the collection, and deck covers that pointed at a dropped variant are
-// re-pointed at the surviving plain print in the same set before delete.
+// Inventory references share one print across languages in that set. Keep
+// this remapping separate from deletion: translations must remain available.
 //
 // Runs after every Scryfall import and once per startup (idempotent: once
 // collapsed the remap table is empty and nothing happens). Returns the number
@@ -16,8 +17,8 @@ export function dedupeCardPrints(db: Database.Database): number {
     // A single window pass, not a self-join: the join's plan depends on which
     // index the planner guesses is selective, and a bad guess is quadratic.
     db.exec(`
-      CREATE TEMP TABLE print_remap AS
-      SELECT id AS old_id, keep_id AS new_id FROM (
+      CREATE TEMP TABLE variant_ids AS
+      SELECT id FROM (
         SELECT id, FIRST_VALUE(id) OVER (
           PARTITION BY set_code, oracle_id, lang
           ORDER BY CAST(collector_number AS INTEGER) ASC,
@@ -28,7 +29,18 @@ export function dedupeCardPrints(db: Database.Database): number {
       )
       WHERE id <> keep_id
     `);
-    db.exec('CREATE INDEX temp.idx_print_remap_old ON print_remap(old_id)');
+    // Only resolve ids that are actually in use, including pre-existing saves
+    // with separate language rows. The target is always a surviving print.
+    db.exec(`
+      CREATE TEMP TABLE print_remap AS
+      SELECT c.id AS old_id, ${INVENTORY_ID} AS new_id
+      FROM cards c WHERE c.id IN (
+        SELECT card_id FROM deck_cards UNION SELECT card_id FROM collection
+        UNION SELECT cover_card_id FROM decks WHERE cover_card_id IS NOT NULL
+      );
+      DELETE FROM print_remap WHERE old_id = new_id;
+      CREATE INDEX temp.idx_print_remap_old ON print_remap(old_id);
+    `);
 
     // Deck entries move onto the surviving print; rows landing on the same
     // (deck, card, board) key merge quantities.
@@ -65,9 +77,9 @@ export function dedupeCardPrints(db: Database.Database): number {
     `);
 
     const deleted = db
-      .prepare('DELETE FROM cards WHERE id IN (SELECT old_id FROM print_remap)')
+      .prepare('DELETE FROM cards WHERE id IN (SELECT id FROM variant_ids)')
       .run().changes;
-    db.exec('DROP TABLE print_remap');
+    db.exec('DROP TABLE print_remap; DROP TABLE variant_ids');
     return deleted;
   });
   return dedupe();

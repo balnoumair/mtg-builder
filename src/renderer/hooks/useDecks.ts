@@ -32,12 +32,14 @@ export function useDecks() {
   return { decks, loading, createDeck, deleteDeck, updateDeck, refresh };
 }
 
-export function useDeckCards(deckId: number | null) {
+export function useDeckCards(deckId: number | null, lang: string) {
   const [cards, setCards] = useState<DeckCard[]>([]);
   const [loading, setLoading] = useState(() => deckId !== null);
+  const request = useRef(0);
   const initialLoadRef = useRef(true);
 
   const refresh = useCallback(async () => {
+    const current = ++request.current;
     if (!deckId) {
       setCards([]);
       setLoading(false);
@@ -45,11 +47,12 @@ export function useDeckCards(deckId: number | null) {
       return;
     }
     if (initialLoadRef.current) setLoading(true);
-    const list = await window.electronAPI.getDeckCards(deckId);
+    const list = await window.electronAPI.getDeckCards(deckId, lang);
+    if (current !== request.current) return;
     setCards(list);
     setLoading(false);
     initialLoadRef.current = false;
-  }, [deckId]);
+  }, [deckId, lang]);
 
   useEffect(() => {
     initialLoadRef.current = true;

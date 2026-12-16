@@ -162,72 +162,29 @@ export default function DriveBackupSection({ onImported }: Props) {
     : t('drive.neverUsed');
 
   return (
-    <div
-      style={{
-        marginTop: 20,
-        paddingTop: 16,
-        borderTop: '1px solid var(--border)',
-        textAlign: 'left',
-      }}
-    >
+    <div className="settings-section">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 4 }}>
-        <h2
-          style={{
-            margin: 0,
-            fontFamily: 'var(--font-display)',
-            fontSize: 14,
-            fontWeight: 600,
-          }}
-        >
-          {t('drive.title')}
-        </h2>
+        <h2>{t('drive.title')}</h2>
         <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-mute)' }}>
           {lastActivity}
         </span>
       </div>
-      <p style={{ ...hint, marginTop: 0, marginBottom: 12 }}>
+      <p className="settings-hint">
         {t('drive.intro')}
       </p>
 
-      <section
-        style={{
-          background: 'var(--bg-panel)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius)',
-          padding: 12,
-        }}
-      >
-        <h3
-          style={{
-            margin: '0 0 8px',
-            fontSize: 10,
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
-            color: 'var(--text-mute)',
-            fontWeight: 600,
-          }}
-        >
-          {t('drive.fileHeading')}
-        </h3>
+      <section className="settings-card">
+        <h3>{t('drive.fileHeading')}</h3>
         <input
           value={fileDraft}
           onChange={(e) => setFileDraft(e.target.value)}
           onBlur={() => void commitFile()}
           placeholder={t('drive.filePlaceholder')}
           spellCheck={false}
-          style={{
-            width: '100%',
-            padding: '5px 9px',
-            background: 'var(--bg-input)',
-            border: `1px solid ${hasFile ? 'var(--border-input)' : 'rgba(201,123,114,0.5)'}`,
-            borderRadius: 'var(--radius-sm)',
-            color: 'var(--text)',
-            fontFamily: 'var(--font-mono)',
-            fontSize: 11,
-            outline: 'none',
-          }}
+          className="settings-id"
+          aria-invalid={!hasFile}
         />
-        <p style={hint}>
+        <p className="settings-hint">
           {hasFile
             ? t('drive.fileHint')
             : t('drive.fileRequired')}
@@ -237,19 +194,19 @@ export default function DriveBackupSection({ onImported }: Props) {
           <button
             onClick={() => void handlePush()}
             disabled={disabled}
-            style={{ ...actionBtn, opacity: disabled ? 0.5 : 1 }}
+            className="action primary"
           >
             {busy === 'push' ? t('drive.pushing') : t('drive.push')}
           </button>
           <button
             onClick={() => void handlePull()}
             disabled={disabled}
-            style={{ ...actionBtn, opacity: disabled ? 0.5 : 1 }}
+            className="action primary"
           >
             {busy === 'pull' ? t('drive.pulling') : t('drive.pull')}
           </button>
         </div>
-        <p style={{ ...hint, fontFamily: 'var(--font-mono)', fontSize: 9 }}>
+        <p className="settings-hint settings-path">
           {t('drive.keyHint')}
         </p>
 
@@ -290,21 +247,3 @@ export default function DriveBackupSection({ onImported }: Props) {
     </div>
   );
 }
-
-const hint: React.CSSProperties = {
-  fontSize: 10,
-  color: 'var(--text-faint)',
-  marginTop: 8,
-  marginBottom: 0,
-};
-
-const actionBtn: React.CSSProperties = {
-  padding: '6px 12px',
-  background: 'var(--accent-soft)',
-  color: 'var(--accent)',
-  border: '1px solid var(--accent-line)',
-  borderRadius: 'var(--radius-sm)',
-  fontSize: 12,
-  cursor: 'pointer',
-  fontFamily: 'var(--font-ui)',
-};

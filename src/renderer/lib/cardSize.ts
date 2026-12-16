@@ -59,10 +59,10 @@ export function useCardSize(): [CardSize, (size: CardSize) => void] {
     setSize(next);
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
-      window.dispatchEvent(new CustomEvent<CardSize>(CARD_SIZE_EVENT, { detail: next }));
     } catch {
-      // Keep the in-memory setting even when persistence is unavailable.
+      // Other mounted views still need the in-memory change.
     }
+    window.dispatchEvent(new CustomEvent<CardSize>(CARD_SIZE_EVENT, { detail: next }));
   }, []);
 
   return [size, update];

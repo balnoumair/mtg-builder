@@ -475,6 +475,7 @@ export async function syncCards(
     db.exec('DROP INDEX IF EXISTS idx_cards_name');
     db.exec('DROP INDEX IF EXISTS idx_cards_printed_name');
     db.exec('DROP INDEX IF EXISTS idx_cards_oracle_id');
+    db.exec('DROP INDEX IF EXISTS idx_cards_edition');
     db.exec('DROP INDEX IF EXISTS idx_cards_set_code');
     db.exec('DROP INDEX IF EXISTS idx_cards_cmc');
     db.exec('DROP INDEX IF EXISTS idx_cards_rarity');

@@ -16,6 +16,35 @@ const variants = [
   { label: 'list', view: 'list' as const, card },
 ];
 
+describe('list thumbnails', () => {
+  it('uses the small print and keeps preview and add actions on the thumbnail', () => {
+    const print = { ...card, image_uri_small: 'small.jpg' };
+    const add = vi.fn();
+    const preview = vi.fn();
+    render(<CardGrid cards={[print]} loading={false} view="list" onCardClick={add} onViewCard={preview} />);
+    const thumbnail = screen.getByAltText('');
+    expect(thumbnail).toHaveAttribute('src', 'small.jpg');
+    expect(thumbnail).toHaveAttribute('loading', 'lazy');
+    fireEvent.click(thumbnail, { metaKey: true });
+    expect(preview).toHaveBeenCalledWith(print);
+    expect(add).not.toHaveBeenCalled();
+    fireEvent.click(thumbnail);
+    expect(add).toHaveBeenCalledWith(print);
+  });
+
+  it('falls back to the regular print and keeps the row usable when images fail', () => {
+    const print = { ...card, image_uri_small: 'small.jpg' };
+    const open = vi.fn();
+    render(<CardGrid cards={[print]} loading={false} view="list" onCardClick={open} />);
+    fireEvent.error(screen.getByAltText(''));
+    expect(screen.getByAltText('')).toHaveAttribute('src', 'card.png');
+    fireEvent.error(screen.getByAltText(''));
+    expect(screen.queryByAltText('')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText(card.name));
+    expect(open).toHaveBeenCalledWith(print);
+  });
+});
+
 describe.each(variants)('$label card actions', ({ view, card: displayedCard }) => {
   it.each(['ctrlKey', 'metaKey'])('%s previews while repeated plain clicks only add copies', async (modifier) => {
     const user = userEvent.setup();

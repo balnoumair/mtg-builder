@@ -10,6 +10,22 @@ beforeEach(() => {
   db = createTestDb();
 });
 
+it('combines old language entries per set once when previewing and restoring a backup', () => {
+  const bolt = { name: 'Lightning Bolt', oracle_id: 'bolt', set_code: 'aaa' };
+  insertTestCard(db, { ...bolt, lang: 'es', id: 'es' });
+  insertTestCard(db, { ...bolt, lang: 'en', id: 'en' });
+  insertTestCard(db, { ...bolt, set_code: 'bbb', id: 'other' });
+  const backup = emptyBackup({ collection: [
+    { ...bolt, quantity: 2 }, { ...bolt, quantity: 1 }, { ...bolt, set_code: 'bbb', quantity: 4 },
+  ] });
+  expect(previewBackup(db, backup).collection.add).toMatchObject([{ quantity: 3 }, { quantity: 4 }]);
+  importBackup(db, backup);
+  importBackup(db, backup);
+  expect(db.prepare('SELECT card_id, quantity FROM collection ORDER BY card_id').all()).toEqual([
+    { card_id: 'en', quantity: 3 }, { card_id: 'other', quantity: 4 },
+  ]);
+});
+
 function createDeck(
   name: string,
   overrides: Partial<{ uuid: string; format: string; description: string; owned: number; cover_card_id: string }> = {},

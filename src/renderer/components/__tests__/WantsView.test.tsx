@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { renderWithCardLanguage as render } from '../../test/renderWithCardLanguage';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import WantsView from '../WantsView';
 import { copyText } from '../../lib/clipboard';
@@ -13,7 +14,7 @@ const source = (deck_id: number, deck_name: string, need: number) => ({
 const want = (name: string, owned: number, sources: WantItem['sources']): WantItem => {
   const needed = sources.reduce((sum, s) => sum + s.need, 0);
   return { name, owned, needed, to_buy: needed - owned, sources,
-    card: { name, mana_cost: '', set_code: 'test' } as Card };
+    card: { id: name, name, mana_cost: '', set_code: 'test', oracle_text: '', power: null, toughness: null } as Card };
 };
 
 const setup = async () => {
@@ -29,6 +30,22 @@ const setup = async () => {
 };
 
 describe('Wants deck selection', () => {
+  it('separates other editions from the selected edition when opening a shopping item', async () => {
+    const user = await setup();
+    vi.mocked(window.electronAPI.getEditionHoldings).mockResolvedValue([
+      { set_code: 'test', set_name: 'Selected', quantity: 1, in_decks: 0 },
+      { set_code: 'oth', set_name: 'Another set', quantity: 1, in_decks: 2 },
+    ]);
+    await user.click(screen.getByText('Shared card'));
+    const others = within(await screen.findByRole('region', { name: 'Other editions' }));
+    expect(others.getByText('Another set')).toBeInTheDocument();
+    expect(others.getByText('1 free')).toBeInTheDocument();
+    expect(others.getByText('2 in decks')).toBeInTheDocument();
+    expect(others.queryByText('Selected')).toBeNull();
+    expect(screen.getByTitle('1 owned in total')).toHaveTextContent('1 free');
+    expect(others.queryByRole('button')).toBeNull();
+  });
+
   it('recalculates shared needs before subtracting owned copies and copying', async () => {
     const user = await setup();
     await user.click(screen.getByRole('button', { name: 'Copy list' }));
